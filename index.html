@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Switchgear Safety & Reporting System</title>
+    <link rel="preconnect" href="http://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="./design.css">
+</head>
+
+<body>
+    <header>
+        <h1>3D Switchgear Safety & Reporting System</h1>
+    </header>
+
+
+    <!-- 로그인 코드 -->
+    <main>
+        <section id="login-section">
+            <label for="userId">접속자 : </label>
+            <input type="text" id="userId" placeholder="아이디 입력">
+            <br>
+            <label for="PASS">비밀번호 : </label>
+            <input type="password" id="userPw" placeholder="비밀번호 입력">
+
+            <button onclick="
+                var id = document.getElementById('userId').value;
+                var pw = document.getElementById('userPw').value;
+
+                if (id == 'switchgear' && pw == 'SBT123') {
+                    alert('접속을 환영합니다 SBT Switchgear 관리자님');
+                    document.getElementById('login-section').style.display = 'none';
+                    document.getElementById('main-content').style.display = 'block';
+                    } else {
+                    alert('정보를 다시 확인 해 주세요.');
+                    }
+                    ">로그인</button>
+        </section>
+
+
+        <!-- 신호기록 등록 코드 -->
+
+        <section id="main-content" style="display: none;">
+            <nav>
+                <a href="#id-check">현상 확인</a> ㅣ <a href="#info">기록 열람</a> ㅣ <a href="#mission">정보 전송</a>
+            </nav>
+
+            <h2>신호 정보 기록</h2>
+            <br>
+            <form>
+                <div id="operatorinput-select">
+                    <label for="sign">신호 종류:</label>
+                    <select id="sign">
+                        <option value="Fire">화재</option>
+                        <option value="Electrical-leakage">누전</option>
+                        <option value="Human">인재</option>
+                        <option value="No-response">무반응</option>
+                        <option value="Creature">생물</option>
+                        <option value="Machine">기기결함</option>
+                        <option value="Unidentified">미식별</option>
+                        <option value="Error">오류</option>
+                    </select>
+                </div>
+                <br><br>
+
+                <div id="operatorinput-section">
+                    <label for="op-name">기록자 명:</label>
+                    <input type="text" id="op-name" name="name">
+                    <br>
+
+                    <label for="memo">특이사항</label><br>
+                    <textarea id="memo" rows="4" cols="50" placeholder="기타 정보를 입력하세요."></textarea>
+            </form>
+            <br> <br>
+            <button type="button" onclick="addOperator()">등록하기</button>
+            <section id="info">
+                <h2>기록 열람</h2>
+                <p>발생한 정보의 기록을 열람하는 곳입니다.</p>
+                <table id="record-table" style="width: 100%; border-collapse: collapse; margin-top: 20px; color: white;">
+        <thead>
+            <tr style="border-bottom: 2px solid #555; background-color: #333;">
+                <th style="padding: 12px; text-align: left;">시각</th>
+                <th style="padding: 12px; text-align: left;">부품ID</th>
+                <th style="padding: 12px; text-align: left;">온도</th>
+                <th style="padding: 12px; text-align: center; width: 80px;">상태</th>
+            </tr>
+        </thead>
+        <tbody id="record-body">
+            </tbody>
+    </table>
+            </section>
+
+            <script>
+                // 1. 단말기 저장소에서 데이터 불러오기
+                let operatorList = JSON.parse(localStorage.getItem('Switch-gear')) || [];
+
+                // [등록 함수]
+                function addOperator() {
+                    const signName = document.getElementById('sign').value;
+                    const opName = document.getElementById('op-name').value;
+                    const memo = document.getElementById('memo').value;
+
+                    if (opName === "") {
+                        alert("신호정보를 기록해주세요!");
+                        return;
+                    }
+
+                    // 새 신호 데이터 객체 생성
+                    const newOp = {
+                        id: Date.now(),
+                        sign: signName, 
+                        name: opName,
+                        memo: memo
+                    };
+
+                    operatorList.push(newOp);
+                    saveAndRender(); // 저장하고 다시 그리기
+
+                    // 입력창 초기화
+                    document.getElementById('op-name').value = "";
+                    document.getElementById('memo').value = "";
+                }
+
+                // [삭제 함수]
+                function deleteOperator(id) {
+                    // 해당 ID를 제외한 새로운 목록을 만듭니다
+                    operatorList = operatorList.filter(op => op.id !== id);
+                    saveAndRender(); // 저장하고 다시 그리기
+                }
+
+                // [저장 및 렌더링 통합 함수]
+                function saveAndRender() {
+    // 1. 로컬 스토리지에 현재 명단 저장
+    localStorage.setItem('Switch-gear', JSON.stringify(operatorList));
+    
+    // 2. 표의 몸통(tbody) 부분을 가져옵니다
+    const recordBody = document.getElementById('record-body');
+    if (!recordBody) return;
+
+    // 3. 기존 내용을 깨끗이 비웁니다
+    recordBody.innerHTML = '';
+
+    // 4. 명단에 있는 데이터를 하나씩 표의 행(tr)으로 만듭니다
+    operatorList.forEach((op) => {
+        const row = document.createElement('tr');
+        row.style.borderBottom = "1px solid #444";
+
+        row.innerHTML = `
+            <td style="padding: 12px;">${op.sign}</td>
+            <td style="padding: 12px;">${op.name}</td>
+            <td style="padding: 12px;">${op.memo}</td>
+            <td style="padding: 12px; text-align: center;">
+            <button type="button" onclick="deleteOperator(${op.id})" 
+            style="background:#ff4d4d; color:white; border:none; padding:5px 10px; cursor:pointer; border-radius:4px; white-space: nowrap;">
+            제거
+            </button>
+            </td>
+        `;
+        
+        // 5. 생성한 행을 표에 붙입니다
+        recordBody.appendChild(row);
+    });
+}
+
+                // 페이지 접속 시 저장된 명단을 처음으로 보여줍니다
+                saveAndRender();
+            </script>
+
+
+
+    </main>
+    <footer>
+        <p>&copy; 2026 Switchgear project in SBT global . All right reserved. </p>
+    </footer>
+
+
+</body>
+
+</html> 
