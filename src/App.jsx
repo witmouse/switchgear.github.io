@@ -1,62 +1,196 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabaseClient' // 우리가 만든 연결 도구를 불러와요
+import Viewer3D from './Viewer3D'
+import { useStore } from './useStore'
 
 function App() {
-  const [logs, setLogs] = useState([]) // 데이터를 담아둘 상자에요
+  const { 
+    isLoggedIn, setIsLoggedIn, logs, shutdownLogs, 
+    fetchInitialData, subscribeToAll, 
+    activeTab, setActiveTab, addLog,
+    updatedLogId 
+  } = useStore();
 
-  // 화면이 처음 열릴 때 실행할 동작을 정의해요
-  useEffect(() => {
-    fetchLogs()
-  }, [])
+  const [compID, setCompID] = useState('');
+  const [temp, setTemp] = useState('');
+  const [status, setStatus] = useState('Normal');
+  const [idInput, setIdInput] = useState('');
+  const [pwInput, setPwInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQueryShutdown, setSearchQueryShutdown] = useState('');
+  const [isDeviceMenuOpen, setIsDeviceMenuOpen] = useState(true);
 
-  // 실제로 Supabase에서 데이터를 가져오는 함수에요
-  async function fetchLogs() {
-    const { data, error } = await supabase
-      .from('SWITCHGEAR_logs') // 우리가 만든 테이블 이름
-      .select('*')             // 모든 칼럼을 가져와요
-      .order('created_at', { ascending: false }) // 최신순으로 정렬
-
-    if (error) {
-      console.error('데이터를 가져오지 못했어요:', error)
-    } else {
-      setLogs(data) // 가져온 데이터를 상자에 저장해요
+  const handleRegister = async () => {
+    const success = await addLog(compID, temp, status);
+    if (success) {
+      setCompID('');
+      setTemp('');
+      alert("데이터가 실시간으로 등록되었습니다! ⚡");
     }
+  };
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      fetchInitialData();
+      console.log("현재 불러온 로그 데이터:", logs[0]);
+      const unsubscribe = subscribeToAll();
+      return () => unsubscribe();
+    }
+  }, [isLoggedIn, fetchInitialData, subscribeToAll]);
+
+  const handleLogin = () => {
+    if (idInput === 'switchgear' && pwInput === 'SBT123') setIsLoggedIn(true);
+    else alert('정보가 틀렸습니다.');
+  };
+
+  const stats = {
+    normal: (logs || []).filter(l => l.status === 'Normal').length,
+    warning: (logs || []).filter(l => l.status === 'Warning').length,
+    critical: (logs || []).filter(l => l.status === 'Critical').length,
+    shutdown: (shutdownLogs || []).length
+  };
+
+  const filteredGeneral = (logs || []).filter(l => l.component_id?.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredShutdown = (shutdownLogs || []).filter(l => l.component_id?.toLowerCase().includes(searchQueryShutdown.toLowerCase()));
+
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-black text-white p-10 font-sans text-center">
+        <div className="bg-gray-900 border border-gray-800 p-10 rounded-2xl shadow-2xl w-full max-w-sm">
+          <h1 className="text-2xl font-black mb-8 tracking-widest text-blue-500 italic">SWITCHGEAR</h1>
+          <div className="space-y-4">
+            <input type="text" placeholder="ID" className="w-full bg-black border border-gray-700 p-3 rounded-lg outline-none" value={idInput} onChange={(e)=>setIdInput(e.target.value)} />
+            <input type="password" placeholder="PASSWORD" className="w-full bg-black border border-gray-700 p-3 rounded-lg outline-none" value={pwInput} onChange={(e)=>setPwInput(e.target.value)} />
+            <button onClick={handleLogin} className="w-full bg-blue-600 py-3 rounded-lg font-bold">ACCESS SYSTEM</button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="p-8 bg-gray-900 text-white min-h-screen">
-      <h1 className="text-2xl font-bold mb-4">배전반 실시간 감시 로그</h1>
-      
-      <div className="bg-gray-800 rounded-lg overflow-hidden border border-gray-700">
-        <table className="w-full text-left">
-          <thead className="bg-gray-700 text-gray-300">
-            <tr>
-              <th className="p-3">시각</th>
-              <th className="p-3">부품 ID</th>
-              <th className="p-3">온도</th>
-              <th className="p-3">상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.map((log) => (
-              <tr key={log.id} className="border-t border-gray-700">
-                <td className="p-3">{new Date(log.created_at).toLocaleString()}</td>
-                <td className="p-3">{log.component_id}</td>
-                <td className="p-3">{log.temperature}°C</td>
-                <td className="p-3">
-                  <span className={`px-2 py-1 rounded text-sm ${
-                    log.status === 'Warning' ? 'bg-yellow-600' : 'bg-green-600'
-                  }`}>
-                    {log.status}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="flex flex-col items-center min-h-screen bg-black text-white p-6 font-sans text-sm">
+      <header className="w-full max-w-[1600px] flex justify-between items-center mb-6 border-b border-gray-800 pb-4 text-gray-400 font-bold uppercase">
+        <div>SYSTEM ONLINE: SBT GLOBAL</div>
+        <button onClick={() => setIsLoggedIn(false)} className="text-[10px] px-3 py-1 bg-gray-900 border border-gray-700 rounded hover:bg-red-900">LOGOUT</button>
+      </header>
+
+      <div className="w-full max-w-[1600px] grid grid-cols-4 gap-4 mb-6 text-center">
+        <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl"><p className="text-[9px] text-gray-500 uppercase">Normal</p><p className="text-xl font-black text-green-500">{stats.normal}</p></div>
+        <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl"><p className="text-[9px] text-gray-500 uppercase">Warning</p><p className="text-xl font-black text-yellow-500">{stats.warning}</p></div>
+        <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl"><p className="text-[9px] text-gray-500 uppercase">Critical</p><p className="text-xl font-black text-red-500">{stats.critical}</p></div>
+        <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl border-red-500/30"><p className="text-[9px] text-red-500 uppercase animate-pulse">Shutdown</p><p className="text-xl font-black text-red-600">{stats.shutdown}</p></div>
+      </div>
+
+      <main className="w-full max-w-[1600px] grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+        <div className="lg:col-span-1 h-[500px] bg-gray-900 p-6 rounded-2xl border border-gray-800">
+          <h2 className="text-2xl font-black mb-10 italic uppercase">SwitchGear</h2>
+          <nav>
+            <h3 onClick={()=>setIsDeviceMenuOpen(!isDeviceMenuOpen)} className="cursor-pointer text-gray-500 text-[10px] font-bold uppercase mb-4 flex justify-between">장비 열람 <span>{isDeviceMenuOpen ? '▾' : '▸'}</span></h3>
+            {isDeviceMenuOpen && <ul className="space-y-2 text-gray-400 font-medium">{['EHV', 'LV', 'MCC', 'DB'].map(i => <li key={i} className="hover:text-blue-400 cursor-pointer">• {i}</li>)}</ul>}
+          </nav>
+        </div>
+        <div className="lg:col-span-2 h-[500px] bg-gray-900/50 rounded-2xl border border-gray-800 relative overflow-hidden"><Viewer3D /></div>
+        
+        <div className="lg:col-span-1 h-[500px] bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col justify-center gap-5">
+          <h3 className="text-blue-400 font-bold uppercase">기록 등록</h3>
+          <input className="bg-black border border-gray-700 p-3 rounded-lg" placeholder="장비 ID" value={compID} onChange={(e)=>setCompID(e.target.value)} />
+          <input type="number" className="bg-black border border-gray-700 p-3 rounded-lg" placeholder="온도" value={temp} onChange={(e)=>setTemp(e.target.value)} />
+          <select className="bg-black border border-gray-700 p-3 rounded-lg" value={status} onChange={(e)=>setStatus(e.target.value)}>
+            <option value="Normal">NORMAL</option><option value="Warning">WARNING</option><option value="Critical">CRITICAL</option>
+          </select>
+          <button onClick={handleRegister} className="bg-blue-600 py-4 rounded-xl font-bold hover:bg-blue-700 transition-all active:scale-95">SUBMIT LOG</button>
+        </div>
+      </main>
+
+      <div className="w-full max-w-[1600px] space-y-4">
+        <div className="flex justify-between items-center">
+          <div className="flex gap-2 bg-gray-900 p-1 rounded-lg border border-gray-800">
+            <button onClick={()=>setActiveTab('general')} className={`px-6 py-2 rounded-md text-[10px] font-bold ${activeTab==='general' ? 'bg-blue-600 text-white' : 'text-gray-500'}`}>일반 로그</button>
+            <button onClick={()=>setActiveTab('shutdown')} className={`px-6 py-2 rounded-md text-[10px] font-bold ${activeTab==='shutdown' ? 'bg-red-600 text-white' : 'text-gray-500'}`}>차단 로그</button>
+          </div>
+          <input type="text" placeholder="검색..." className="bg-gray-900 border border-gray-800 p-2 rounded-lg text-xs w-48 text-gray-300 outline-none" 
+            value={activeTab === 'general' ? searchQuery : searchQueryShutdown}
+            onChange={(e) => activeTab === 'general' ? setSearchQuery(e.target.value) : setSearchQueryShutdown(e.target.value)} 
+          />
+        </div>
+       <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-2xl">
+  <div className="h-64 overflow-y-auto scrollbar-hide">
+    <table className="w-full text-xs text-center">
+      {/* 탭에 따라 바뀌는 테이블 헤더 */}
+      <thead className={`sticky top-0 z-10 text-[9px] uppercase font-black ${
+        activeTab === 'general' ? 'bg-black text-gray-500' : 'bg-red-950 text-red-400'
+      }`}>
+        <tr>
+          <th className="p-4">Log ID</th>
+          <th className="p-4">발생시간</th>
+          <th className="p-4">부품명</th>
+          {/* 일반 로그일 때만 '온도' 표시, 차단 로그일 때는 '원인' 표시 */}
+          <th className="p-4">{activeTab === 'general' ? '온도' : '차단 원인'}</th>
+          <th className="p-4">상태</th>
+          <th className="p-4">{activeTab === 'general' ? '셧다운 여부' : '시스템 복구'}</th>
+        </tr>
+      </thead>
+
+{/* App.jsx 내 테이블 렌더링 부분 */}
+<tbody className="divide-y divide-gray-800">
+  {(activeTab === 'general' ? filteredGeneral : filteredShutdown).map(log => (
+    <tr key={log.id} className="hover:bg-white/[0.02]">
+      {/* 1. Log ID */}
+      <td className="p-4 text-gray-600">#{log.id}</td>
+
+      {/* 2. 발생시간 */}
+      <td className="p-4 text-gray-500">{new Date(log.created_at).toLocaleString()}</td>
+
+      {/* 3. 부품명 */}
+      <td className="p-4 font-bold text-blue-400">{log.component_id}</td>
+
+      {/* 4. 온도 또는 원인 */}
+      <td className="p-4 font-black">
+        {activeTab === 'general' ? `${log.temperature}°C` : (log.reason || 'S-TRIP')}
+      </td>
+
+      {/* 5. 상태 */}
+      <td className="p-4">
+        <span className={`px-2 py-1 rounded text-[10px] font-bold ${
+          log.status === 'Critical' || activeTab === 'shutdown' 
+            ? 'bg-red-900/30 text-red-500 border border-red-500/50' 
+            : 'bg-green-900/30 text-green-500 border border-green-500/50'
+        }`}>
+          {log.status}
+        </span>
+      </td>
+
+      {/* 6. 셧다운 여부 (TRUE/FALSE -> ON/OFF 변환) */}
+<td className="p-4">
+  {activeTab === 'general' ? (
+    /* [무적 판독 로직]
+       1. log.shutdown이 진짜 true(Boolean)일 때
+       2. 혹은 문자열 "TRUE", "true"일 때 모두 체크합니다.
+    */
+    (log.is_shutdown === true || String(log.is_shutdown).toUpperCase() === 'TRUE') ? (
+      <div className="flex items-center justify-center gap-1.5 text-red-500 font-bold">
+        <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+        <span>(ON)</span>
+      </div>
+    ) : (
+      <div className="flex items-center justify-center gap-1.5 text-gray-600">
+        <span className="w-2 h-2 bg-gray-600 rounded-full"></span>
+        <span>(OFF)</span>
+      </div>
+    )
+  ) : (
+    <span className="text-red-600 font-black italic">TRIPPED</span>
+  )}
+</td>
+    </tr>
+  ))}
+</tbody>
+    </table>
+  </div>
+</div>
       </div>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
