@@ -2,6 +2,44 @@ import { useEffect, useState } from 'react';
 import Viewer3D from './Viewer3D';
 import { useStore } from './useStore';
 
+// [컴포넌트 추가] 3D 화면 위에 띄울 리모컨이에요
+const DevControlPanel = () => {
+  const { triggerTrip, togglePeakControl, resetAll } = useStore();
+
+  return (
+    <div className="absolute top-4 right-4 z-20 w-56 bg-gray-900/80 backdrop-blur-md border border-gray-700 rounded-xl shadow-2xl overflow-hidden pointer-events-auto">
+      <div className="bg-gray-800/50 px-3 py-1.5 border-b border-gray-700 flex justify-between items-center">
+        <span className="text-[9px] font-black text-blue-400 uppercase tracking-tighter">Simulation Remote</span>
+        <div className="flex gap-1">
+          <div className="w-1.5 h-1.5 rounded-full bg-red-500/50"></div>
+          <div className="w-1.5 h-1.5 rounded-full bg-green-500/50"></div>
+        </div>
+      </div>
+      <div className="p-3 space-y-3">
+        <div>
+          <p className="text-[8px] text-gray-500 mb-1.5 uppercase font-bold">Emergency Test</p>
+          <button 
+            onClick={() => triggerTrip('unit_mcc_01')}
+            className="w-full py-1.5 bg-red-600/20 border border-red-500/40 text-red-500 text-[10px] font-bold rounded hover:bg-red-600 hover:text-white transition-all"
+          >
+            TRIGGER MCC TRIP
+          </button>
+        </div>
+        <div>
+          <p className="text-[8px] text-gray-500 mb-1.5 uppercase font-bold">Peak Control</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button onClick={() => togglePeakControl(true)} className="py-1.5 bg-blue-600/20 border border-blue-500/40 text-blue-400 text-[9px] font-bold rounded uppercase font-sans">ON</button>
+            <button onClick={() => togglePeakControl(false)} className="py-1.5 bg-gray-800 border border-gray-700 text-gray-400 text-[9px] font-bold rounded uppercase font-sans">OFF</button>
+          </div>
+        </div>
+        <button onClick={resetAll} className="w-full text-[8px] text-gray-600 hover:text-gray-400 transition-colors pt-1">
+          [ RESET SYSTEM ]
+        </button>
+      </div>
+    </div>
+  );
+};
+
 function App() {
   const { 
     isLoggedIn, setIsLoggedIn, logs, shutdownLogs, 
@@ -31,7 +69,6 @@ function App() {
   useEffect(() => {
     if (isLoggedIn) {
       fetchInitialData();
-      console.log("현재 불러온 로그 데이터:", logs[0]);
       const unsubscribe = subscribeToAll();
       return () => unsubscribe();
     }
@@ -71,7 +108,7 @@ function App() {
     <div className="flex flex-col items-center min-h-screen bg-black text-white p-6 font-sans text-sm">
       <header className="w-full max-w-[1600px] flex justify-between items-center mb-6 border-b border-gray-800 pb-4 text-gray-400 font-bold uppercase">
         <div>SYSTEM ONLINE: SBT GLOBAL</div>
-        <button onClick={() => setIsLoggedIn(false)} className="text-[10px] px-3 py-1 bg-gray-900 border border-gray-700 rounded hover:bg-red-900">LOGOUT</button>
+        <button onClick={() => setIsLoggedIn(false)} className="text-[10px] px-3 py-1 bg-gray-900 border border-gray-700 rounded hover:bg-red-900 font-sans">LOGOUT</button>
       </header>
 
       <div className="w-full max-w-[1600px] grid grid-cols-4 gap-4 mb-6 text-center">
@@ -89,18 +126,23 @@ function App() {
             {isDeviceMenuOpen && <ul className="space-y-2 text-gray-400 font-medium">{['EHV', 'LV', 'MCC', 'DB'].map(i => <li key={i} className="hover:text-blue-400 cursor-pointer">• {i}</li>)}</ul>}
           </nav>
         </div>
-        <div className="lg:col-span-2 h-[500px] bg-gray-900/50 rounded-2xl border border-gray-800 relative overflow-hidden"><Viewer3D /></div>
+
+        {/* 3D 뷰어 + 컨트롤 패널 영역 */}
+        <div className="lg:col-span-2 h-[500px] bg-gray-900/50 rounded-2xl border border-gray-800 relative overflow-hidden">
+          <DevControlPanel />
+          <Viewer3D />
+        </div>
         
         <div className="lg:col-span-1 h-[500px] bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col justify-center gap-5">
           <h3 className="text-blue-400 font-bold uppercase">기록 등록</h3>
-          <input className="bg-black border border-gray-700 p-3 rounded-lg" placeholder="장비 ID" value={compID} onChange={(e) => setCompID(e.target.value)} />
-          <input type="number" className="bg-black border border-gray-700 p-3 rounded-lg" placeholder="온도" value={temp} onChange={(e) => setTemp(e.target.value)} />
-          <select className="bg-black border border-gray-700 p-3 rounded-lg" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <input className="bg-black border border-gray-700 p-3 rounded-lg outline-none" placeholder="장비 ID" value={compID} onChange={(e) => setCompID(e.target.value)} />
+          <input type="number" className="bg-black border border-gray-700 p-3 rounded-lg outline-none" placeholder="온도" value={temp} onChange={(e) => setTemp(e.target.value)} />
+          <select className="bg-black border border-gray-700 p-3 rounded-lg outline-none" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="Normal">NORMAL</option>
             <option value="Warning">WARNING</option>
             <option value="Critical">CRITICAL</option>
           </select>
-          <button onClick={handleRegister} className="bg-blue-600 py-4 rounded-xl font-bold hover:bg-blue-700 transition-all active:scale-95">SUBMIT LOG</button>
+          <button onClick={handleRegister} className="bg-blue-600 py-4 rounded-xl font-bold hover:bg-blue-700 transition-all active:scale-95 font-sans">SUBMIT LOG</button>
         </div>
       </main>
 
@@ -138,16 +180,13 @@ function App() {
                       {activeTab === 'general' ? `${log.temperature}°C` : (log.reason || 'S-TRIP')}
                     </td>
                     <td className="p-4">
-                    <span className={`px-2 py-1 rounded text-[10px] font-bold border ${
-                     // 1순위: Critical이거나 차단 로그 탭이면 빨간색
-                      log.status === 'Critical' || activeTab === 'shutdown' 
-                      ? 'bg-red-900/30 text-red-500 border-red-500/50' 
-                      // 2순위: Warning이면 노란색
-                      : log.status === 'Warning'
-                       ? 'bg-yellow-900/30 text-yellow-500 border-yellow-500/50'
-                     // 3순위: 그 외(Normal)는 초록색
-                      : 'bg-green-900/30 text-green-500 border-green-500/50'
-                        }`}>
+                      <span className={`px-2 py-1 rounded text-[10px] font-bold border ${
+                        log.status === 'Critical' || activeTab === 'shutdown' 
+                          ? 'bg-red-900/30 text-red-500 border-red-500/50' 
+                          : log.status === 'Warning'
+                            ? 'bg-yellow-900/30 text-yellow-500 border-yellow-500/50'
+                            : 'bg-green-900/30 text-green-500 border-green-500/50'
+                      }`}>
                         {log.status}
                       </span>
                     </td>
@@ -165,7 +204,7 @@ function App() {
                           </div>
                         )
                       ) : (
-                        <span className="text-red-600 font-black italic">TRIPPED</span>
+                        <span className="text-red-600 font-black italic uppercase">TRIPPED</span>
                       )}
                     </td>
                   </tr>
