@@ -2,28 +2,45 @@ import { useEffect, useState } from 'react';
 import Viewer3D from './Viewer3D';
 import { useStore } from './useStore';
 
-// [부품] 3D 화면 리모컨
-const DevControlPanel = () => {
-  const { triggerTrip, togglePeakControl, resetAll } = useStore();
-  return (
-    <div className="absolute top-4 right-4 z-20 w-56 bg-gray-900/80 backdrop-blur-md border border-gray-700 rounded-xl shadow-2xl p-3 space-y-3 font-sans">
-      <div className="flex justify-between items-center border-b border-gray-700 pb-1.5 mb-2">
-        <span className="text-[9px] font-black text-blue-400 uppercase">Simulation Remote</span>
-      </div>
-      <button onClick={() => triggerTrip('unit_mcc_01')} className="w-full py-1.5 bg-red-600/20 border border-red-500/40 text-red-500 text-[10px] font-bold rounded hover:bg-red-600 hover:text-white transition-all">TRIGGER MCC TRIP</button>
-      <div className="grid grid-cols-2 gap-1.5">
-        <button onClick={() => togglePeakControl(true)} className="py-1.5 bg-blue-600/20 border border-blue-500/40 text-blue-400 text-[9px] font-bold rounded uppercase">Peak ON</button>
-        <button onClick={() => togglePeakControl(false)} className="py-1.5 bg-gray-800 border border-gray-700 text-gray-400 text-[9px] font-bold rounded uppercase">Peak OFF</button>
-      </div>
-      <button onClick={resetAll} className="w-full text-[8px] text-gray-600 hover:text-gray-400 transition-colors pt-1">[ RESET SYSTEM ]</button>
-    </div>
-  );
-};
+        // [부품 1] 시뮬레이션 전용 리모컨
+        const SimulationRemote = () => {
+          const { triggerTrip, togglePeakControl, resetAll } = useStore();
+          return (
+            <div className="absolute top-4 right-4 z-20 w-72 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-blue-500/50">
+              <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-3">
+                <span className="text-[10px] font-black text-blue-400 uppercase tracking-wider">Simulation Remote</span>
+              </div>
+              <button onClick={() => triggerTrip('unit_mcc_01')} className="w-full py-2 bg-red-600/20 border border-red-500/40 text-red-500 text-[10px] font-bold rounded-lg hover:bg-red-600 hover:text-white transition-all mb-2">TRIGGER MCC TRIP</button>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <button onClick={() => togglePeakControl(true)} className="py-2 bg-blue-600/20 border border-blue-500/40 text-blue-400 text-[9px] font-bold rounded-lg uppercase">Peak ON</button>
+                <button onClick={() => togglePeakControl(false)} className="py-2 bg-gray-800 border border-gray-700 text-gray-400 text-[9px] font-bold rounded-lg uppercase">Peak OFF</button>
+              </div>
+              <button onClick={resetAll} className="w-full text-[9px] text-gray-600 hover:text-gray-400 transition-colors pt-1 italic border-t border-gray-800 mt-2">[ RESET SYSTEM ]</button>
+            </div>
+          );
+        };
+
+        // [부품 2] 기록 등록 전용 윈도우
+        const LogEntryPanel = ({ compID, setCompID, temp, setTemp, status, setStatus, handleRegister }) => {
+          return (
+            <div className="absolute top-[240px] right-4 z-20 w-72 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-gray-500/50">
+              <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-3">
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Log Entry System</span>
+              </div>
+              <div className="space-y-3">
+                <input className="w-full bg-black/50 border border-gray-700 p-2 rounded-lg outline-none text-[11px] text-blue-400 focus:border-blue-500" placeholder="장비 ID" value={compID} onChange={(e) => setCompID(e.target.value)} />
+                <input type="number" className="w-full bg-black/50 border border-gray-700 p-2 rounded-lg outline-none text-[11px] focus:border-blue-500" placeholder="온도 (°C)" value={temp} onChange={(e) => setTemp(e.target.value)} />
+                <select className="w-full bg-black/50 border border-gray-700 p-2 rounded-lg outline-none text-[11px] text-gray-300" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="Normal">NORMAL</option><option value="Warning">WARNING</option><option value="Critical">CRITICAL</option>
+                </select>
+                <button onClick={handleRegister} className="w-full bg-blue-600 py-2.5 rounded-lg font-black text-[11px] hover:bg-blue-500 shadow-lg shadow-blue-500/20 active:scale-95 transition-all">SUBMIT LOG</button>
+              </div>
+            </div>
+          );
+        };
 
 function App() {
   const { isLoggedIn, setIsLoggedIn, logs, shutdownLogs, fetchInitialData, subscribeToAll, activeTab, setActiveTab, addLog, highlightedLogId, setHighlight } = useStore();
-
-  // --- 상태 관리 (그룹화) ---
   const [currentView, setCurrentView] = useState('dashboard');
   const [isLogMenuOpen, setIsLogMenuOpen] = useState(true);
   const [isDeviceMenuOpen, setIsDeviceMenuOpen] = useState(true);
@@ -36,7 +53,6 @@ function App() {
   const [searchQueryShutdown, setSearchQueryShutdown] = useState('');
   const [searchQuerySimulation, setSearchQuerySimulation] = useState('');
 
-  // --- 시스템 로직 ---
   useEffect(() => {
     if (isLoggedIn) {
       fetchInitialData();
@@ -55,17 +71,16 @@ function App() {
     if (success) { setCompID(''); setTemp(''); alert('데이터가 실시간으로 등록되었습니다! ⚡'); }
   };
 
-  // --- 데이터 필터링 ---
   const stats = {
     normal: (logs || []).filter(l => l.status === 'Normal').length,
     warning: (logs || []).filter(l => l.status === 'Warning').length,
     critical: (logs || []).filter(l => l.status === 'Critical').length,
     shutdown: (shutdownLogs || []).length
   };
+
   const filteredGeneral = (logs || []).filter(l => l.component_id?.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredShutdown = (shutdownLogs || []).filter(l => l.component_id?.toLowerCase().includes(searchQueryShutdown.toLowerCase()));
 
-  // --- 로그인 화면 ---
   if (!isLoggedIn) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-black text-white p-10 font-sans text-center">
@@ -81,11 +96,7 @@ function App() {
     );
   }
 
-  // --- 테이블 컴포넌트들 ---
-
-
-  // --- 일반로그 ---
-
+  // --- 테이블 컴포넌트 정의 (생략 없이 유지) ---
   const GeneralLogTable = (
     <table className="w-full text-sm text-center">
       <thead className="text-[12px] uppercase font-black border-b border-gray-800 text-gray-500">
@@ -119,9 +130,6 @@ function App() {
     </table>
   );
 
-
-  // --- 차단 로그 ---
-
   const ShutdownLogTable = (
     <table className="w-full text-sm text-center">
       <thead className="text-[12px] uppercase font-black border-b border-gray-800 text-gray-400">
@@ -142,9 +150,6 @@ function App() {
     </table>
   );
 
-
-    // --- 시뮬레이션 로그 ---
-
   const SimulationLogTable = (
     <table className="w-full text-sm text-center">
       <thead className="text-[10px] uppercase font-black border-b border-gray-800 text-purple-400">
@@ -158,12 +163,31 @@ function App() {
 
   return (
     <div className="flex flex-col items-center min-h-screen bg-black text-white p-6 font-sans text-sm">
-      <header className="w-full max-w-[1600px] flex justify-between items-center mb-6 border-b border-gray-800 pb-4 text-gray-400 font-bold uppercase">
-        <div className="cursor-pointer hover:text-white" onClick={() => setCurrentView('dashboard')}>SYSTEM ONLINE: SBT GLOBAL</div>
+      <header className="w-full max-w-[1600px] flex justify-between items-center mb-8 border-b border-gray-800 pb-4">
+        <div className="text-gray-400 font-bold uppercase cursor-pointer hover:text-white transition-colors" onClick={() => setCurrentView('dashboard')}>
+          SYSTEM ONLINE: <span className="text-blue-500">SBT GLOBAL</span>
+        </div>
+        
+        {currentView === 'dashboard' && (
+          <div className="flex items-center gap-3">
+            {[
+              { label: 'Normal', val: stats.normal, col: 'green' },
+              { label: 'Warning', val: stats.warning, col: 'yellow' },
+              { label: 'Critical', val: stats.critical, col: 'red' },
+              { label: 'Shutdown', val: stats.shutdown, col: 'red', pulse: true }
+            ].map((item, i) => (
+              <div key={i} className={`flex items-center justify-between min-w-[130px] px-5 py-1.5 bg-gray-900/60 border border-${item.col}-500/20 rounded-full shadow-lg transition-all hover:border-${item.col}-500/50`}>
+                <span className={`text-[9px] font-black uppercase tracking-widest ${item.pulse ? 'text-red-500 animate-pulse' : 'text-gray-500'}`}>{item.label}</span>
+                <span className={`text-base font-black text-${item.col}-500 ml-4`}>{item.val}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <button onClick={() => setIsLoggedIn(false)} className="text-[10px] px-3 py-1 bg-gray-900 border border-gray-700 rounded hover:bg-red-900">LOGOUT</button>
       </header>
 
       <main className="w-full max-w-[1600px] grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* 사이드바 */}
         <div className="lg:col-span-2 h-[600px] bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col gap-5">
           <h2 className="text-xl font-black italic uppercase cursor-pointer" onClick={() => setCurrentView('dashboard')}>SwitchGear</h2>
           <nav className="space-y-5 overflow-y-auto scrollbar-hide">
@@ -188,25 +212,20 @@ function App() {
           </nav>
         </div>
 
+        {/* 메인 컨텐츠 */}
         <div className="lg:col-span-10">
           {currentView === 'dashboard' ? (
             <div className="space-y-6">
-              <div className="grid grid-cols-4 gap-4 text-center">
-                <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl"><p className="text-[9px] text-gray-500 uppercase">Normal</p><p className="text-xl font-black text-green-500">{stats.normal}</p></div>
-                <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl"><p className="text-[9px] text-gray-500 uppercase">Warning</p><p className="text-xl font-black text-yellow-500">{stats.warning}</p></div>
-                <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl"><p className="text-[9px] text-gray-500 uppercase">Critical</p><p className="text-xl font-black text-red-500">{stats.critical}</p></div>
-                <div className="bg-gray-900/50 border border-gray-800 p-4 rounded-xl border-red-500/30"><p className="text-[9px] text-red-500 uppercase animate-pulse">Shutdown</p><p className="text-xl font-black text-red-600">{stats.shutdown}</p></div>
-              </div>
               <div className="grid grid-cols-12 gap-6 items-start">
-                <div className="col-span-9 h-[500px] bg-gray-900/50 rounded-2xl border border-gray-800 relative overflow-hidden"><DevControlPanel /><Viewer3D /></div>
-                <div className="col-span-3 h-[500px] bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col justify-start gap-4">
-                  <h3 className="text-blue-400 font-bold uppercase text-sm border-b border-gray-800 pb-2">기록 등록</h3>
-                  <div className="space-y-4 pt-4">
-                    <div className="space-y-1.5"><p className="text-[10px] text-gray-500 uppercase px-1">장비 ID</p><input className="w-full bg-black border border-gray-700 p-2.5 rounded-lg outline-none text-xs" placeholder="예: unit_mcc_01" value={compID} onChange={(e) => setCompID(e.target.value)} /></div>
-                    <div className="space-y-1.5"><p className="text-[10px] text-gray-500 uppercase px-1">온도 (°C)</p><input type="number" className="w-full bg-black border border-gray-700 p-2.5 rounded-lg outline-none text-xs" placeholder="0" value={temp} onChange={(e) => setTemp(e.target.value)} /></div>
-                    <div className="space-y-1.5"><p className="text-[10px] text-gray-500 uppercase px-1">상태 설정</p><select className="w-full bg-black border border-gray-700 p-2.5 rounded-lg outline-none text-xs" value={status} onChange={(e) => setStatus(e.target.value)}><option value="Normal">NORMAL</option><option value="Warning">WARNING</option><option value="Critical">CRITICAL</option></select></div>
-                    <button onClick={handleRegister} className="w-full bg-blue-600 py-3 rounded-xl font-bold hover:bg-blue-700 transition-all active:scale-95 text-xs mt-4">SUBMIT LOG</button>
-                  </div>
+               <div className="col-span-12 h-[600px] bg-gray-900/50 rounded-3xl border border-gray-800 relative overflow-hidden">
+                  <SimulationRemote />
+                  <LogEntryPanel 
+                    compID={compID} setCompID={setCompID}
+                    temp={temp} setTemp={setTemp}
+                    status={status} setStatus={setStatus}
+                    handleRegister={handleRegister}
+                  />
+                  <Viewer3D />
                 </div>
               </div>
             </div>
