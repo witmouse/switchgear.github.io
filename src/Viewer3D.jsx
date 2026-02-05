@@ -1,11 +1,12 @@
 import React, { useRef, useState, useEffect } from "react";
-import { OrbitControls, TransformControls } from "@react-three/drei";
+import { TransformControls, CameraControls } from "@react-three/drei";
 import * as THREE from "three";
 import { useLayoutStore } from "./stores/useLayoutStore";
 import { Canvas } from "@react-three/fiber";
 
 import { SceneSetup } from "./components/3d/SceneSetup";
 import { MCC } from "./components/3d/MCC";
+
 // import { HV } from "./components/3d/HV";
 // import { LV } from "./components/3d/LV";
 // import { DP } from "./components/3d/DP";
@@ -19,7 +20,7 @@ const MODEL_COMPONENTS = {
 
 // >> SceneInteractions <<
 const SceneInteractions = () => {
-  const orbitRef = useRef();
+  const cameraControlsRef = useRef();
   const transformRef = useRef();
 
   const { placedObjects, selectObject, selectedId, updatePosition } = useLayoutStore();
@@ -59,35 +60,24 @@ const SceneInteractions = () => {
           mode="translate"
           ref={transformRef}
           onDragStart={() => {
-            if (orbitRef.current) orbitRef.current.enabled = false;
+            if (cameraControlsRef.current) cameraControlsRef.current.enabled = false;
           }}
           onDragEnd={() => {
-            if (orbitRef.current) orbitRef.current.enabled = true;
+            if (cameraControlsRef.current) cameraControlsRef.current.enabled = true;
             updatePosition(selectedId, targetObj.position.toArray());
           }}
         />
       )}
 
       {/* C. 카메라컨트롤 */}
-      <OrbitControls
+      <CameraControls
         makeDefault
-        ref={orbitRef}
-        screenSpacePanning={true}
-        target={[0, 1.2, 0]}
-        enableDamping={true}
-        dampingFactor={0.05}
-        rotateSpeed={0.5}
-        zoomSpeed={0.5}
-        panSpeed={0.3}
+        ref={cameraControlsRef}
+        dollyToCursor={true}
         minDistance={2}
         maxDistance={15}
         minPolarAngle={0}
-        maxPolarAngle={Math.PI / 2}
-        mouseButtons={{
-          LEFT: THREE.MOUSE.ROTATE,
-          MIDDLE: null,
-          RIGHT: THREE.MOUSE.PAN,
-        }}
+        maxPolarAngle={Math.PI / 1.8}
       />
     </>
   );
@@ -146,7 +136,7 @@ export default function Viewer3D() {
 
   return (
     <div className="relative w-full h-screen bg-gray-900 text-white overflow-hidden">
-      <Canvas camera={{ position: [0, 5, 8], fov: 45 }} shadows onPointerMissed={() => selectObject(null)}>
+      <Canvas camera={{ position: [0, 0, 11], fov: 45 }} shadows onPointerMissed={() => selectObject(null)}>
         <SceneSetup />
 
         <SceneInteractions />
