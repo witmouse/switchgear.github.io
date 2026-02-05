@@ -30,6 +30,12 @@ const SceneInteractions = () => {
     if (!selectedId) setTargetObj(null);
   }, [selectedId]);
 
+  useEffect(() => {
+    if (cameraControlsRef.current) {
+      cameraControlsRef.current.setLookAt(0, 1.5, 6, 0, 1.5, 0, false);
+    }
+  }, []);
+
   return (
     <>
       {/* A. 모델배치 */}
@@ -77,7 +83,7 @@ const SceneInteractions = () => {
         minDistance={2}
         maxDistance={15}
         minPolarAngle={0}
-        maxPolarAngle={Math.PI / 1.8}
+        maxPolarAngle={Math.PI / 2}
       />
     </>
   );
@@ -135,8 +141,8 @@ export default function Viewer3D() {
   const selectedData = getSelectedData();
 
   return (
-    <div className="relative w-full h-screen bg-gray-900 text-white overflow-hidden">
-      <Canvas camera={{ position: [0, 0, 11], fov: 45 }} shadows onPointerMissed={() => selectObject(null)}>
+    <div className="relative w-full h-full bg-gray-900 text-white overflow-hidden">
+      <Canvas camera={{ position: [0, 0.5, 5], fov: 35 }} shadows onPointerMissed={() => selectObject(null)}>
         <SceneSetup />
 
         <SceneInteractions />
