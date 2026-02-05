@@ -1,10 +1,10 @@
-import React, { useRef, useState, useEffect } from "react";
-import { TransformControls, CameraControls } from "@react-three/drei";
-import * as THREE from "three";
+import React, { useRef, useEffect } from "react";
+import { CameraControls } from "@react-three/drei";
 import { useLayoutStore } from "./stores/useLayoutStore";
 import { Canvas } from "@react-three/fiber";
 
 import { SceneSetup } from "./components/3d/SceneSetup";
+import { MovableItem } from "./components/3d/MovableItem";
 import { MCC } from "./components/3d/MCC";
 
 // import { HV } from "./components/3d/HV";
@@ -21,14 +21,7 @@ const MODEL_COMPONENTS = {
 // >> SceneInteractions <<
 const SceneInteractions = () => {
   const cameraControlsRef = useRef();
-  const transformRef = useRef();
-
-  const { placedObjects, selectObject, selectedId, updatePosition } = useLayoutStore();
-  const [targetObj, setTargetObj] = useState(null);
-
-  useEffect(() => {
-    if (!selectedId) setTargetObj(null);
-  }, [selectedId]);
+  const { placedObjects, selectObject } = useLayoutStore();
 
   useEffect(() => {
     if (cameraControlsRef.current) {
@@ -39,43 +32,11 @@ const SceneInteractions = () => {
   return (
     <>
       {/* A. 모델배치 */}
-      {placedObjects.map((obj) => {
-        const Component = MODEL_COMPONENTS[obj.type];
-        if (!Component) return null;
+      {placedObjects.map((obj) => (
+        <MovableItem key={obj.id} data={obj} controlsRef={cameraControlsRef} />
+      ))}
 
-        return (
-          <group
-            key={obj.id}
-            position={obj.position}
-            rotation={obj.rotation}
-            onClick={(e) => {
-              e.stopPropagation();
-              selectObject(obj.id);
-              setTargetObj(e.currentTarget);
-            }}
-          >
-            <Component />
-          </group>
-        );
-      })}
-
-      {/* B. 이동컨트롤 */}
-      {selectedId && targetObj && (
-        <TransformControls
-          object={targetObj}
-          mode="translate"
-          ref={transformRef}
-          onDragStart={() => {
-            if (cameraControlsRef.current) cameraControlsRef.current.enabled = false;
-          }}
-          onDragEnd={() => {
-            if (cameraControlsRef.current) cameraControlsRef.current.enabled = true;
-            updatePosition(selectedId, targetObj.position.toArray());
-          }}
-        />
-      )}
-
-      {/* C. 카메라컨트롤 */}
+      {/* B. 카메라컨트롤 */}
       <CameraControls
         makeDefault
         ref={cameraControlsRef}
@@ -91,11 +52,13 @@ const SceneInteractions = () => {
 
 // >> InfoPanel UI <<
 const InfoPanel = ({ data, onClose }) => {
+  const { transformMode, setTransformMode } = useLayoutStore();
+
   if (!data) return null;
   const { info, id, type } = data;
 
   return (
-    <div className="absolute top-0 right-0 w-80 h-full bg-gray-800/95 backdrop-blur-md p-6 shadow-2xl border-l border-gray-700 animate-slide-in-right z-10">
+    <div className="absolute top-6 left-6 w-72 bg-gray-800/95 backdrop-blur-md p-6 shadow-2xl border-l border-gray-700 animate-slide-in-right z-10">
       <button
         onClick={(e) => {
           e.stopPropagation();
@@ -107,6 +70,21 @@ const InfoPanel = ({ data, onClose }) => {
       </button>
       <h2 className="text-2xl font-bold text-white mb-1">{info.name}</h2>
       <p className="text-sm text-gray-400 mb-8">ID: {id}</p>
+
+      <div className="flex gap-2 mb-6 p-1 bg-gray-900 rounded-lg">
+        <button
+          onClick={() => setTransformMode("translate")}
+          className={`flex-1 py-2 text-xs font-bold rounded transition-colors ${transformMode === "translate" ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
+        >
+          📍 이동 (Move)
+        </button>
+        <button
+          onClick={() => setTransformMode("rotate")}
+          className={`flex-1 py-2 text-xs font-bold rounded transition-colors ${transformMode === "rotate" ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
+        >
+          🔄 회전 (Rotate)
+        </button>
+      </div>
 
       <div className="space-y-5">
         <InfoRow label="type" value={type} valueClass="text-green-400 font-mono" />

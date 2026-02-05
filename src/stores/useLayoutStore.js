@@ -20,11 +20,16 @@ export const useLayoutStore = create((set, get) => ({
     }
   ],
   selectedId: null,
-  selecteObject: (id) => set({ selectedId }),
-  updatePosition: (id, newPosition) =>
+  selectObject: (id) => set({ selectedId: id }),
+
+  transformMode: 'translate',
+  setTransformMode: (mode) => set({ transformMode: mode }),
+
+
+  updateTransform: (id, newPosition, newRotation) =>
     set((state) => ({
       placedObjects: state.placedObjects.map((obj) =>
-        obj.id === id ? { ...obj, position: newPosition } : obj),
+        obj.id === id ? { ...obj, position: newPosition, rotation: newRotation } : obj),
     })),
 
   getSelectedData: () => {

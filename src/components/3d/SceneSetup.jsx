@@ -19,7 +19,7 @@ export const SceneSetup = memo(() => {
       />
 
       {/* 2. Environment */}
-      <Environment preset="warehouse" background={false} />
+      <Environment preset="city" background={false} />
 
       {/* 3. Grid */}
       <Grid
