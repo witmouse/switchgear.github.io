@@ -17,9 +17,9 @@ export const useStore = create((set, get) => ({
   units: initialUnits,
 
   // ★ [추가] 현재 어떤 페이지(뷰)를 보여줄지 결정하는 상태입니다
-  currentView: 'dashboard', 
+  currentView: 'dashboard',
   updatedLogId: null,
-highlightedLogId: null,
+  highlightedLogId: null,
 
   setIsLoggedIn: (val) => set({ isLoggedIn: val }),
   setActiveTab: (tab) => set({ activeTab: tab }),
@@ -27,9 +27,9 @@ highlightedLogId: null,
   // ★ [추가] 페이지를 전환하는 함수입니다
   setCurrentView: (view) => set({ currentView: view }),
   setHighlight: (id) => {
-  set({ highlightedLogId: id }); // 강조할 번호를 저장합니다.
-  setTimeout(() => set({ highlightedLogId: null }), 1500); // 3초 뒤에 강조를 끕니다.
-},
+    set({ highlightedLogId: id }); // 강조할 번호를 저장합니다.
+    setTimeout(() => set({ highlightedLogId: null }), 1500); // 3초 뒤에 강조를 끕니다.
+  },
 
   fetchInitialData: async () => {
     try {
@@ -50,8 +50,8 @@ highlightedLogId: null,
       { component_id: compID, temperature: parseFloat(temp), status: status }
     ]);
     if (!error) {
-      await get().fetchInitialData(); 
-      return true; 
+      await get().fetchInitialData();
+      return true;
     } else {
       console.error("제출 에러:", error.message);
       return false;
