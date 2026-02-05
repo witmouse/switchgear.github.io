@@ -1,58 +1,108 @@
-import { create } from "zustand";
+import { create } from 'zustand'
+import { supabase } from './supabaseClient'
+
+const initialUnits = [
+  { id: 'unit_hv_01', name: '고압배전반', type: 'HV', parent_id: null, status: 'Run', current_amp: 20, pd_level: 0, is_shedding: false },
+  { id: 'unit_lv_01', name: '저압배전반', type: 'LV', parent_id: 'unit_hv_01', status: 'Run', current_amp: 800, is_shedding: false },
+  { id: 'unit_mcc_01', name: 'MCC', type: 'MCC', parent_id: 'unit_lv_01', status: 'Run', current_amp: 50, temperature: 40, is_shedding: false },
+  { id: 'unit_dp_01', name: '분전반', type: 'DP', parent_id: 'unit_lv_01', status: 'Run', humidity: 40, is_shedding: false },
+];
 
 export const useStore = create((set, get) => ({
-  // 1. 로그인 상태
   isLoggedIn: false,
-  setIsLoggedIn: (status) => set({ isLoggedIn: status }),
-
-  // 2. 탭 및 UI 상태
-  activeTab: "general", // 'general' or 'shutdown'
-  setActiveTab: (tab) => set({ activeTab: tab }),
-  updatedLogId: null,
-
-  // 3. 로그 데이터 (초기 더미 데이터)
   logs: [],
   shutdownLogs: [],
+  activeTab: 'general',
+  updatedLogId: null,
+  units: initialUnits,
 
-  // 4. 초기 데이터 불러오기 (Mocking)
-  fetchInitialData: () => {
-    set({
-      logs: [
-        { id: 101, created_at: new Date().toISOString(), component_id: "MCC-01", temperature: 45, status: "Normal", is_shutdown: false },
-        { id: 102, created_at: new Date().toISOString(), component_id: "HV-02", temperature: 82, status: "Warning", is_shutdown: false },
-        { id: 103, created_at: new Date().toISOString(), component_id: "LV-03", temperature: 95, status: "Critical", is_shutdown: true },
-      ],
-      shutdownLogs: [
-        { id: 901, created_at: new Date().toISOString(), component_id: "LV-03", reason: "Overheating", status: "Critical" }
-      ]
-    });
+  // ★ [추가] 현재 어떤 페이지(뷰)를 보여줄지 결정하는 상태입니다
+  currentView: 'dashboard',
+  updatedLogId: null,
+  highlightedLogId: null,
+
+  setIsLoggedIn: (val) => set({ isLoggedIn: val }),
+  setActiveTab: (tab) => set({ activeTab: tab }),
+
+  // ★ [추가] 페이지를 전환하는 함수입니다
+  setCurrentView: (view) => set({ currentView: view }),
+  setHighlight: (id) => {
+    set({ highlightedLogId: id }); // 강조할 번호를 저장합니다.
+    setTimeout(() => set({ highlightedLogId: null }), 1500); // 3초 뒤에 강조를 끕니다.
   },
 
-  // 5. 실시간 구독 (Mocking - 실제로는 Supabase 등을 연결)
-  subscribeToAll: () => {
-    console.log("Subscribed to realtime updates...");
-    return () => console.log("Unsubscribed"); // cleanup function
+  fetchInitialData: async () => {
+    try {
+      const { data: l } = await supabase.from('SG_logs').select('*').order('created_at', { ascending: false });
+      const { data: s } = await supabase.from('SG_shutdownlogs').select('*').order('created_at', { ascending: false });
+      set({ logs: l || [], shutdownLogs: s || [] });
+    } catch (err) {
+      console.error("데이터 로드 중 오류 발생:", err);
+    }
   },
 
-  // 6. 로그 추가 기능
   addLog: async (compID, temp, status) => {
-    const newLog = {
-      id: Math.floor(Math.random() * 10000),
-      created_at: new Date().toISOString(),
-      component_id: compID,
-      temperature: temp,
-      status: status,
-      is_shutdown: status === "Critical" // Critical이면 셧다운으로 가정
-    };
-
-    set((state) => ({
-      logs: [newLog, ...state.logs],
-      // Critical이면 셧다운 로그에도 추가
-      shutdownLogs: status === "Critical"
-        ? [{ ...newLog, reason: "Manual Entry" }, ...state.shutdownLogs]
-        : state.shutdownLogs
-    }));
-
-    return true; // 성공 반환
+    if (!compID || !temp) {
+      alert("정보를 입력해 주세요!");
+      return false;
+    }
+    const { error } = await supabase.from('SG_logs').insert([
+      { component_id: compID, temperature: parseFloat(temp), status: status }
+    ]);
+    if (!error) {
+      await get().fetchInitialData();
+      return true;
+    } else {
+      console.error("제출 에러:", error.message);
+      return false;
+    }
   },
+
+  subscribeToAll: () => {
+    const channel = supabase.channel('system-monitor')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'SG_logs' }, (payload) => {
+        if (payload.eventType === 'UPDATE') {
+          set((state) => ({
+            logs: state.logs.map(log => log.id === payload.new.id ? payload.new : log),
+            updatedLogId: payload.new.id
+          }));
+          setTimeout(() => {
+            set({ updatedLogId: null });
+          }, 2000);
+        } else if (payload.eventType === 'INSERT') {
+          set((state) => ({ logs: [payload.new, ...state.logs] }));
+        }
+      })
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  },
+
+  updateUnitData: (id, key, value) => {
+    set((state) => ({
+      units: state.units.map((unit) => unit.id === id ? { ...unit, [key]: value } : unit),
+    }));
+  },
+
+  triggerTrip: (targetId) => {
+    set((state) => ({
+      units: state.units.map((unit) => unit.id === targetId ? { ...unit, status: 'Trip', current_amp: 0 } : unit),
+    }));
+    const targetUnit = get().units.find((u) => u.id === targetId);
+    if (targetUnit && targetUnit.parent_id) {
+      setTimeout(() => {
+        set((state) => ({
+          units: state.units.map((unit) => unit.id === targetUnit.parent_id ? { ...unit, status: 'Trip', current_amp: 0 } : unit),
+        }));
+      }, 1500);
+    }
+  },
+
+  togglePeakControl: (isActive) => {
+    const nonEssentialTypes = ['MCC', 'DP'];
+    set((state) => ({
+      units: state.units.map((unit) => nonEssentialTypes.includes(unit.type) ? { ...unit, is_shedding: isActive } : unit),
+    }));
+  },
+
+  resetAll: () => set({ units: initialUnits, updatedLogId: null }),
 }));
