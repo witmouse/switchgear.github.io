@@ -1,77 +1,58 @@
-import { create } from 'zustand'
-import { supabase } from './supabaseClient'
+import { create } from "zustand";
 
 export const useStore = create((set, get) => ({
+  // 1. 로그인 상태
   isLoggedIn: false,
-  logs: [],
-  shutdownLogs: [],
-  activeTab: 'general',
+  setIsLoggedIn: (status) => set({ isLoggedIn: status }),
+
+  // 2. 탭 및 UI 상태
+  activeTab: "general", // 'general' or 'shutdown'
+  setActiveTab: (tab) => set({ activeTab: tab }),
   updatedLogId: null,
 
-  setIsLoggedIn: (val) => set({ isLoggedIn: val }),
-  setActiveTab: (tab) => set({ activeTab: tab }),
+  // 3. 로그 데이터 (초기 더미 데이터)
+  logs: [],
+  shutdownLogs: [],
 
-  fetchInitialData: async () => {
-    try {
-      const { data: l } = await supabase.from('SG_logs').select('*').order('created_at', { ascending: false });
-      const { data: s } = await supabase.from('SG_shutdownlogs').select('*').order('created_at', { ascending: false });
-      set({ logs: l || [], shutdownLogs: s || [] });
-    } catch (err) {
-      console.error("데이터 로드 중 오류 발생:", err);
-    }
+  // 4. 초기 데이터 불러오기 (Mocking)
+  fetchInitialData: () => {
+    set({
+      logs: [
+        { id: 101, created_at: new Date().toISOString(), component_id: "MCC-01", temperature: 45, status: "Normal", is_shutdown: false },
+        { id: 102, created_at: new Date().toISOString(), component_id: "HV-02", temperature: 82, status: "Warning", is_shutdown: false },
+        { id: 103, created_at: new Date().toISOString(), component_id: "LV-03", temperature: 95, status: "Critical", is_shutdown: true },
+      ],
+      shutdownLogs: [
+        { id: 901, created_at: new Date().toISOString(), component_id: "LV-03", reason: "Overheating", status: "Critical" }
+      ]
+    });
   },
 
-  // ★ 여기에 1단계를 넣었습니다! ★
+  // 5. 실시간 구독 (Mocking - 실제로는 Supabase 등을 연결)
+  subscribeToAll: () => {
+    console.log("Subscribed to realtime updates...");
+    return () => console.log("Unsubscribed"); // cleanup function
+  },
+
+  // 6. 로그 추가 기능
   addLog: async (compID, temp, status) => {
-    // 1. 데이터가 비어있으면 중단
-    if (!compID || !temp) {
-      alert("정보를 입력해 주세요!");
-      return false;
-    }
+    const newLog = {
+      id: Math.floor(Math.random() * 10000),
+      created_at: new Date().toISOString(),
+      component_id: compID,
+      temperature: temp,
+      status: status,
+      is_shutdown: status === "Critical" // Critical이면 셧다운으로 가정
+    };
 
-    // 2. Supabase에 데이터 전송 (Submit)
-    const { error } = await supabase.from('SG_logs').insert([
-      { 
-        component_id: compID, 
-        temperature: parseFloat(temp), 
-        status: status 
-      }
-    ]);
+    set((state) => ({
+      logs: [newLog, ...state.logs],
+      // Critical이면 셧다운 로그에도 추가
+      shutdownLogs: status === "Critical"
+        ? [{ ...newLog, reason: "Manual Entry" }, ...state.shutdownLogs]
+        : state.shutdownLogs
+    }));
 
-    if (!error) {
-      // 3. 제출 성공 시, 즉시 최신 데이터를 다시 불러와서 화면 갱신!
-      await get().fetchInitialData(); 
-      return true; 
-    } else {
-      console.error("제출 에러:", error.message);
-      return false;
-    }
+    return true; // 성공 반환
   },
-
-// useStore.js 내부 수정
-subscribeToAll: () => {
-  const channel = supabase.channel('system-monitor')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'SG_logs' }, (payload) => {
-      
-      if (payload.eventType === 'UPDATE') {
-        // 1. 일단 바뀐 데이터를 반영하고, 번호를 기록합니다.
-        set((state) => ({
-          logs: state.logs.map(log => log.id === payload.new.id ? payload.new : log),
-          updatedLogId: payload.new.id // "얘가 주인공이야!"
-        }));
-
-        // 2. ★ [중요] 2초 뒤에 주인공 번호를 지워버립니다. ★
-        setTimeout(() => {
-          set({ updatedLogId: null }); // "이제 주인공 아니야, 꺼도 돼."
-        }, 2000);
-      }
-      
-      else if (payload.eventType === 'INSERT') {
-        set((state) => ({ logs: [payload.new, ...state.logs] }));
-      }
-    })
-    .subscribe();
-
-  return () => supabase.removeChannel(channel);
-}
 }));
