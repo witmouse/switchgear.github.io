@@ -2,10 +2,10 @@ import { create } from 'zustand'
 import { supabase } from './supabaseClient'
 
 const initialUnits = [
-  { id: 'unit_hv_01', name: '고압배전반', type: 'HV', parent_id: null, status: 'Run', current_amp: 20, pd_level: 0, is_shedding: false },
-  { id: 'unit_lv_01', name: '저압배전반', type: 'LV', parent_id: 'unit_hv_01', status: 'Run', current_amp: 800, is_shedding: false },
-  { id: 'unit_mcc_01', name: 'MCC', type: 'MCC', parent_id: 'unit_lv_01', status: 'Run', current_amp: 50, temperature: 40, is_shedding: false },
-  { id: 'unit_dp_01', name: '분전반', type: 'DP', parent_id: 'unit_lv_01', status: 'Run', humidity: 40, is_shedding: false },
+  { id: 'EHV', name: '고압배전반', type: 'HV', parent_id: null, status: 'Run', current_amp: 20, pd_level: 0, is_shedding: false },
+  { id: 'LV', name: '저압배전반', type: 'LV', parent_id: 'unit_hv_01', status: 'Run', current_amp: 800, is_shedding: false },
+  { id: 'MCC', name: 'MCC', type: 'MCC', parent_id: 'unit_lv_01', status: 'Run', current_amp: 50, temperature: 40, is_shedding: false },
+  { id: 'DP', name: '분전반', type: 'DP', parent_id: 'unit_lv_01', status: 'Run', humidity: 40, is_shedding: false },
 ];
 
 export const useStore = create((set, get) => ({
@@ -41,23 +41,36 @@ export const useStore = create((set, get) => ({
     }
   },
 
-  addLog: async (compID, temp, status) => {
-    if (!compID || !temp) {
+addLog: async (compID, temp, status) => {
+    // 📍 수정: temp가 0인 경우는 '값이 있는 것'으로 간주합니다.
+    if (!compID || temp === undefined || temp === null || temp === "") {
       alert("정보를 입력해 주세요!");
       return false;
     }
-    const { error } = await supabase.from('SG_logs').insert([
-      { component_id: compID, temperature: parseFloat(temp), status: status }
-    ]);
-    if (!error) {
-      await get().fetchInitialData();
-      return true;
-    } else {
-      console.error("제출 에러:", error.message);
+    
+    try {
+      const { error } = await supabase.from('SG_logs').insert([
+        { 
+          component_id: compID, 
+          temperature: parseFloat(temp), 
+          status: status 
+        }
+      ]);
+
+      if (!error) {
+        await get().fetchInitialData();
+        return true;
+      } else {
+        console.error("제출 에러:", error.message);
+        return false;
+      }
+    } catch (err) {
+      console.error("시스템 오류:", err);
       return false;
     }
   },
 
+  
   subscribeToAll: () => {
     const channel = supabase.channel('system-monitor')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'SG_logs' }, (payload) => {
@@ -83,19 +96,35 @@ export const useStore = create((set, get) => ({
     }));
   },
 
-  triggerTrip: (targetId) => {
-    set((state) => ({
-      units: state.units.map((unit) => unit.id === targetId ? { ...unit, status: 'Trip', current_amp: 0 } : unit),
-    }));
-    const targetUnit = get().units.find((u) => u.id === targetId);
-    if (targetUnit && targetUnit.parent_id) {
-      setTimeout(() => {
-        set((state) => ({
-          units: state.units.map((unit) => unit.id === targetUnit.parent_id ? { ...unit, status: 'Trip', current_amp: 0 } : unit),
-        }));
-      }, 1500);
-    }
-  },
+ triggerTrip: async (targetId) => {
+  console.log(`⚡ [시스템 신호] ${targetId} 차단 시퀀스 시작`);
+
+  // 1. 해당 유닛의 상태를 'Trip'으로 변경 (내부 데이터 업데이트)
+  set((state) => ({
+    units: state.units.map((unit) => 
+      unit.id === targetId ? { ...unit, status: 'Trip', current_amp: 0 } : unit
+    ),
+  }));
+
+  // 2. [추가] 차단 로그 데이터베이스(Supabase)에 기록하기
+  const { addLog, shutdownLogs } = get();
+  await addLog(targetId, 0, 'Critical'); 
+
+  // 3. 상위 차단기(Parent) 연쇄 차단 로직 (기존 로직 유지)
+  const targetUnit = get().units.find((u) => u.id === targetId);
+  if (targetUnit && targetUnit.parent_id) {
+    console.log(`🔗 [연쇄 차단] 1.5초 후 상위 장비(${targetUnit.parent_id}) 차단 예정`);
+    
+    setTimeout(() => {
+      set((state) => ({
+        units: state.units.map((unit) => 
+          unit.id === targetUnit.parent_id ? { ...unit, status: 'Trip', current_amp: 0 } : unit
+        ),
+      }));
+      console.log(`🚨 [최종 차단] 상위 장비 ${targetUnit.parent_id}가 차단되었습니다.`);
+    }, 1500);
+  }
+},
 
   togglePeakControl: (isActive) => {
     const nonEssentialTypes = ['MCC', 'DP'];
