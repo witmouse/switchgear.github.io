@@ -2,28 +2,11 @@ import { useEffect, useState } from "react";
 import Viewer3D from "./Viewer3D";
 import { useStore } from "./useStore";
 
-// [부품 1] 시뮬레이션 전용 리모컨
-const SimulationRemote = () => {
-  const { triggerTrip, togglePeakControl, resetAll } = useStore();
-  return (
-    <div className="absolute top-4 right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-blue-500/50">
-      <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-3">
-        <span className="text-[10px] font-black text-blue-400 uppercase tracking-wider">Simulation Remote</span>
-      </div>
-      <button onClick={() => triggerTrip('unit_mcc_01')} className="w-full py-2 bg-red-600/20 border border-red-500/40 text-red-500 text-[10px] font-bold rounded-lg hover:bg-red-600 hover:text-white transition-all mb-2">TRIGGER MCC TRIP</button>
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        <button onClick={() => togglePeakControl(true)} className="py-2 bg-blue-600/20 border border-blue-500/40 text-blue-400 text-[9px] font-bold rounded-lg uppercase">Peak ON</button>
-        <button onClick={() => togglePeakControl(false)} className="py-2 bg-gray-800 border border-gray-700 text-gray-400 text-[9px] font-bold rounded-lg uppercase">Peak OFF</button>
-      </div>
-      <button onClick={resetAll} className="w-full text-[9px] text-gray-600 hover:text-gray-400 transition-colors pt-1 italic border-t border-gray-800 mt-1">[ RESET SYSTEM ]</button>
-    </div>
-  );
-};
 
-// [부품 2] 기록 등록 전용 윈도우
+// [부품 1] 기록 등록 전용 윈도우
 const LogEntryPanel = ({ compID, setCompID, temp, setTemp, status, setStatus, handleRegister }) => {
   return (
-    <div className="absolute top-[220px] right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-gray-500/50">
+    <div className="absolute top-[10px] right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-gray-500/50">
       <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-3">
         <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Log Entry System</span>
       </div>
@@ -39,7 +22,7 @@ const LogEntryPanel = ({ compID, setCompID, temp, setTemp, status, setStatus, ha
   );
 };
 
-// [부품 3] 실시간 센서 슬라이더 컨트롤러 (신규)
+// [부품 2] 실시간 센서 슬라이더 컨트롤러 (신규)
 const ControlSliderPanel = () => {
   const [values, setValues] = useState({
     amp: 50,
@@ -53,14 +36,14 @@ const ControlSliderPanel = () => {
 const handleApply = () => {
     const currentAmp = Number(values.amp);
     if (currentAmp > 600) {
-      alert(`🚨 [위험 경고] 현재 전류값이 ${currentAmp}A입니다!\n안전 제한치(600A)를 초과했습니다. 즉시 점검이 필요합니다!`);
+      alert(`🚨 [위험 경고] 현재 전류값이 ${currentAmp}A입니다!\n안전 제한치(600A)를 초과했습니다. 점검이 필요합니다!`);
     } else {
       alert(`✅ 센서 데이터가 정상적으로 동기화되었습니다. (현재 전류: ${currentAmp}A)`);
     }
   };
 
 return (
-    <div className="absolute top-[485px] right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-emerald-500/50">
+    <div className="absolute top-[275px] right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-emerald-500/50">
       <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-4">
         <span className="text-[10px] font-black text-emerald-400 uppercase tracking-wider">Sensor Calibration</span>
         <span className="text-[9px] text-gray-500 italic">Manual Mode</span>
@@ -123,7 +106,6 @@ function App() {
   // 1. 상태 관리
   const [currentView, setCurrentView] = useState('dashboard');
   const [isLogMenuOpen, setIsLogMenuOpen] = useState(true);
-  const [isDeviceMenuOpen, setIsDeviceMenuOpen] = useState(true);
   const [compID, setCompID] = useState("");
   const [temp, setTemp] = useState("");
   const [status, setStatus] = useState("Normal");
@@ -134,6 +116,45 @@ function App() {
   const [searchQuerySimulation, setSearchQuerySimulation] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
+
+  // 3D 뷰어 상단 유닛 네비게이터 (신규)
+const UnitNavigator = ({ activeTab, onSelect, currentView, setCurrentView }) => {
+  const units = ["EHV", "LV", "MCC", "DP"];
+  
+  return (
+    <div className="absolute top-[20px] left-5 z-30 flex items-center gap-2 p-1.5 bg-gray-600/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl">
+      {units.map((unit) => {
+        const isActive = activeTab === unit && currentView === "device";
+        return (
+          <button
+            key={unit}
+            onClick={() => {
+              setCurrentView("device");
+              onSelect(unit);
+            }}
+            className={`px-4 py-2 rounded-xl text-[11px] font-black transition-all duration-300 tracking-tighter
+              ${isActive 
+                ? "bg-blue-600 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)] scale-105 border border-blue-400/50" 
+                : "text-gray-400 hover:bg-white/5 hover:text-gray-200 border border-transparent"
+              }`}
+          >
+            {unit}
+          </button>
+        );
+      })}
+      
+      {/* 대시보드(전체보기)로 돌아가는 버튼 */}
+      <div className="w-[1px] h-4 bg-white/10 mx-1" />
+      <button
+        onClick={() => setCurrentView("dashboard")}
+        className={`px-3 py-2 rounded-xl text-[10px] font-bold transition-all
+          ${currentView === "dashboard" ? "text-blue-400" : "text-gray-500 hover:text-gray-300"}`}
+      >
+        ALL
+      </button>
+    </div>
+  );
+};
 
   // 2. 검색 필터링 (순서 중요: 먼저 선언되어야 함)
   const filteredGeneral = (logs || []).filter(l => l.component_id?.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -194,7 +215,7 @@ function App() {
     <div className="flex flex-col h-full justify-between">
       <table className="w-full text-sm text-center">
         <thead className="text-[12px] uppercase font-black border-b border-gray-800 text-gray-500">
-          <tr><th className="p-4">번호</th><th className="p-4">발생시간</th><th className="p-4">부품명</th><th className="p-4">온도</th><th className="p-4">상태</th><th className="p-4">원격 제어</th></tr>
+          <tr><th className="p-4">ID</th><th className="p-4">발생시간</th><th className="p-4">부품명</th><th className="p-4">온도</th><th className="p-4">상태</th><th className="p-4">원격 제어</th></tr>
         </thead>
         <tbody className="divide-y divide-gray-800">
           {currentGeneralLogs.map((log) => (
@@ -222,6 +243,7 @@ function App() {
           ))}
         </tbody>
       </table>
+
       {totalPages > 1 && (
         <div className="flex justify-center items-center gap-2 mt-8 pb-4">
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
@@ -248,17 +270,6 @@ function App() {
             <td className="p-4 text-gray-400 font-medium">{log.operator_name || "시스템"}</td>
           </tr>
         ))}
-      </tbody>
-    </table>
-  );
-
-  const SimulationLogTable = (
-    <table className="w-full text-sm text-center">
-      <thead className="text-[10px] uppercase font-black border-b border-gray-800 text-purple-400">
-        <tr><th className="p-4">ID</th><th className="p-4">테스트 시각</th><th className="p-4">대상 부품</th><th className="p-4">시나리오</th><th className="p-4">결과</th></tr>
-      </thead>
-      <tbody className="divide-y divide-gray-800 text-gray-400">
-        <tr><td className="p-4">#SIM-01</td><td className="p-4">2024-05-21 10:00:00</td><td className="p-4 text-blue-400 font-bold">VCB_01</td><td className="p-4">강제 차단 테스트</td><td className="p-4"><span className="text-purple-500 font-black">성공</span></td></tr>
       </tbody>
     </table>
   );
@@ -291,32 +302,11 @@ function App() {
           <h2 className="text-xl font-black italic uppercase cursor-pointer" onClick={() => setCurrentView("dashboard")}>SwitchGear</h2>
           <nav className="space-y-5 overflow-y-auto scrollbar-hide">
             <div>
-              <h3 onClick={() => { setIsDeviceMenuOpen(!isDeviceMenuOpen); setCurrentView("dashboard"); }} className="cursor-pointer text-gray-300 text-[15px] font-extrabold uppercase mb-3 flex justify-between items-center hover:text-blue-400">《 장비 열람 》 <span>{isDeviceMenuOpen ? "▾" : "▸"}</span></h3>
-             {isDeviceMenuOpen && (
-              <ul className="space-y-2 text-gray-400 font-medium text-sm pl-1">
-                {["EHV", "LV", "MCC", "DP"].map((i) => (
-                  <li
-                    key={i}
-                    className={`hover:text-blue-400 cursor-pointer flex items-center gap-3 
-                      ${currentView === "device" && activeTab === i ? "text-blue-400 font-black" : ""}`}
-                    onClick={() => {
-                      setCurrentView("device"); 
-                      setActiveTab(i); 
-                    }}
-                  >
-                    <span className="w-1 h-1 bg-blue-500 rounded-full"></span> {i}
-                  </li>
-                ))}
-              </ul>
-            )}
-            </div>
-            <div>
               <h3 onClick={() => setIsLogMenuOpen(!isLogMenuOpen)} className="cursor-pointer text-gray-300 text-[15px] font-extrabold uppercase mb-3 flex justify-between items-center">《 로그리스트 》 <span>{isLogMenuOpen ? "▾" : "▸"}</span></h3>
               {isLogMenuOpen && (
                 <ul className="space-y-2 text-gray-400 font-medium text-sm pl-1">
                   <li onClick={() => { setCurrentView("logs"); setActiveTab("general"); }} className={`hover:text-white cursor-pointer flex items-center gap-3 ${currentView === "logs" && activeTab === "general" ? "text-blue-400 font-black" : ""}`}><span className="w-1 h-1 bg-blue-500 rounded-full"></span> 일반로그</li>
                   <li onClick={() => { setCurrentView("logs"); setActiveTab("shutdown"); }} className={`hover:text-white cursor-pointer flex items-center gap-3 ${currentView === "logs" && activeTab === "shutdown" ? "text-red-500 font-black" : ""}`}><span className="w-1 h-1 bg-red-500 rounded-full"></span> 차단로그</li>
-                  <li onClick={() => { setCurrentView("logs"); setActiveTab("simulation"); }} className={`hover:text-white cursor-pointer flex items-center gap-3 ${currentView === "logs" && activeTab === "simulation" ? "text-purple-400 font-black" : ""}`}><span className="w-1 h-1 bg-purple-500 rounded-full"></span> 시뮬레이션 로그</li>
                 </ul>
               )}
             </div>
@@ -324,36 +314,22 @@ function App() {
         </div>
 
           {/* 본문 컨텐츠 시작 구역 */}
-          <div className="col-span-10">
-            {/* 1. 대시보드 뷰 */}
-            {currentView === "dashboard" ? (
-              <div className="col-span-12 h-[1000px] bg-gray-900/50 rounded-3xl border border-gray-800 relative overflow-hidden shadow-inner">
-                <SimulationRemote />
-                <LogEntryPanel compID={compID} setCompID={setCompID} temp={temp} setTemp={setTemp} status={status} setStatus={setStatus} handleRegister={handleRegister} />
-                <ControlSliderPanel />
-               <Viewer3D/>
-              </div>
-            ) 
-            /* 2. 장비 상세 뷰 (EHV, LV 등을 눌렀을 때) */
-            : currentView === "device" ? (
-              <div className="col-span-12 h-[1000px] bg-gray-900/50 rounded-3xl border border-gray-800 relative overflow-hidden shadow-inner">
-                {/* 타이틀 구역 */}
-                <div className="absolute top-8 left-8 z-20 pointer-events-none">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className="w-3 h-3 bg-blue-500 rounded-full animate-pulse shadow-[0_0_10px_#3b82f6]"></span>
-                    <h2 className="text-4xl font-black text-white uppercase tracking-tighter">{activeTab} Unit</h2>
-                  </div>
-                  <p className="text-xs text-blue-400/60 font-bold tracking-[0.2em] uppercase pl-6">Live 3D Digital Twin Monitoring</p>
-                </div>
-
+            <div className="col-span-10">
+              {/* 대시보드와 장비 상세 뷰 공통 적용 */}
+              {(currentView === "dashboard" || currentView === "device") ? (
+                <div className="col-span-12 h-[1000px] bg-gray-900/50 rounded-3xl border border-gray-800 relative overflow-hidden shadow-inner">
+                  <UnitNavigator 
+                    activeTab={activeTab} 
+                    onSelect={setActiveTab} 
+                    currentView={currentView}
+                    setCurrentView={setCurrentView}
+                  />
                             <LogEntryPanel 
-                  compID={compID} setCompID={setCompID}
-                  temp={temp} setTemp={setTemp}
-                  status={status} setStatus={setStatus}
-                  handleRegister={handleRegister}
-                />
-                
-                <SimulationRemote /> 
+                            compID={compID} setCompID={setCompID}
+                            temp={temp} setTemp={setTemp}
+                            status={status} setStatus={setStatus}
+                            handleRegister={handleRegister}
+                          />
                 <ControlSliderPanel />
                 <Viewer3D focusTarget={activeTab} />
                 
@@ -377,8 +353,7 @@ function App() {
                     onChange={(e) => { 
                       const 값 = e.target.value; 
                       if (activeTab === "general") setSearchQuery(값); 
-                      else if (activeTab === "shutdown") setSearchQueryShutdown(값); 
-                      else setSearchQuerySimulation(값); 
+                      else if (activeTab === "shutdown") setSearchQueryShutdown(값);  
                     }} 
                   />
                 </div>

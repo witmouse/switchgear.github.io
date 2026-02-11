@@ -58,7 +58,7 @@ const InfoPanel = ({ data, onClose }) => {
   const { info, id, type, isOpen } = data;
 
   return (
-    <div className="absolute top-6 left-6 w-72 bg-gray-800/95 backdrop-blur-md p-6 shadow-2xl border-l border-gray-700 animate-slide-in-right z-10">
+    <div className="absolute top-[90px] left-6 w-72 bg-gray-800/95 backdrop-blur-md p-6 shadow-2xl border-l border-gray-700 animate-slide-in-right z-10">
       <button
         onClick={(e) => {
           e.stopPropagation();
