@@ -1,13 +1,17 @@
 import React, { useRef } from "react";
 import { TransformControls } from "@react-three/drei";
 import { useLayoutStore } from "../../stores/useLayoutStore";
+import { Select } from "@react-three/postprocessing";
 import { MCC } from "./MCC";
+import { LV } from "./LV";
+import { DP } from "./DP";
+import { HV } from "./HV";
 
 const MODEL_COMPONENTS = {
   MCC: MCC,
-  LV: MCC,
-  HV: MCC,
-  DP: MCC,
+  LV: LV,
+  HV: HV,
+  DP: DP,
 };
 
 export const MovableItem = ({ data, controlsRef }) => {
@@ -27,6 +31,7 @@ export const MovableItem = ({ data, controlsRef }) => {
           showX={transformMode === "translate"}
           showZ={transformMode === "translate"}
           showY={transformMode === "rotate"}
+          size={1.2}
           onDragStart={() => {
             if (controlsRef.current) {
               controlsRef.current.enabled = false;
@@ -51,17 +56,19 @@ export const MovableItem = ({ data, controlsRef }) => {
       )}
 
       {/* 2. 3D model group */}
-      <group
-        ref={groupRef}
-        position={data.position}
-        rotation={data.rotation}
-        onClick={(e) => {
-          e.stopPropagation();
-          selectObject(data.id);
-        }}
-      >
-        {Component ? <Component isOpen={data.isOpen} /> : null}
-      </group>
+      <Select enabled={isSelected}>
+        <group
+          ref={groupRef}
+          position={data.position}
+          rotation={data.rotation}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            selectObject(data.id);
+          }}
+        >
+          {Component ? <Component isOpen={data.isOpen} /> : null}
+        </group>
+      </Select>
     </>
   );
 };

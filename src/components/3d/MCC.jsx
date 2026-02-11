@@ -9,7 +9,7 @@ const Lamp = ({ node }) => {
     const mat = node.material.clone();
 
     // 발광설정
-    let glowColor = "ffffff";
+    let glowColor = "#ffffff";
     if (node.name.includes("G")) glowColor = "#00ff00";
     else if (node.name.includes("R")) glowColor = "#ff0000";
     else if (node.name.includes("Y")) glowColor = "#ffff00";
@@ -32,7 +32,7 @@ const Lamp = ({ node }) => {
 };
 
 // 2. MCC component
-export function MCC({ isOpen, ...props }) {
+export function MCC({ isOpen, isSelected, ...props }) {
   const group = useRef();
 
   // file Load
@@ -49,8 +49,8 @@ export function MCC({ isOpen, ...props }) {
     { id: "MCC_Door4_Action", lamps: [] },
   ];
   // busbar, handles
-  const busbars = ["MCC_Busbar_L1", "MCC_Busbar_L2", "MCC_Busbar_L3"];
-  const handles = ["MCC_Handle_01", "MCC_Handle_02"];
+  const busbarsId = ["MCC_Busbar_L1", "MCC_Busbar_L2", "MCC_Busbar_L3"];
+  const handlesId = ["MCC_Handle_01", "MCC_Handle_02"];
 
   // Animation control
 
@@ -83,7 +83,7 @@ export function MCC({ isOpen, ...props }) {
   return (
     <group ref={group} {...props} dispose={null} name="Group_MCC">
       {/* 1. Main Body */}
-      {nodes.Group_MCC_1 && <mesh geometry={nodes.Group_MCC_1.geometry} material={nodes.Group_MCC_1.material} />}
+      {nodes.Group_MCC_1 && <mesh geometry={nodes.Group_MCC_1.geometry} material={nodes.Group_MCC_1.material}></mesh>}
 
       {/* 2. Doors */}
       {doorsConfig.map(({ id, lamps }) => {
@@ -103,7 +103,7 @@ export function MCC({ isOpen, ...props }) {
       })}
 
       {/* 3. Busbars */}
-      {busbars.map((id) => {
+      {busbarsId.map((id) => {
         const node = nodes[id];
         return node ? (
           <mesh key={id} geometry={node.geometry} material={node.material} position={node.position} />
@@ -111,7 +111,7 @@ export function MCC({ isOpen, ...props }) {
       })}
 
       {/* 4. Handles (통합 렌더링) */}
-      {handles.map((id) => {
+      {handlesId.map((id) => {
         const node = nodes[id];
         return node ? (
           <mesh
@@ -127,4 +127,4 @@ export function MCC({ isOpen, ...props }) {
   );
 }
 
-useGLTF.preload("/models/MCC..glb");
+useGLTF.preload("/models/MCC.glb");
