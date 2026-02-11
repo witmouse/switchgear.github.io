@@ -6,16 +6,15 @@ import { Canvas } from "@react-three/fiber";
 import { SceneSetup } from "./components/3d/SceneSetup";
 import { MovableItem } from "./components/3d/MovableItem";
 import { MCC } from "./components/3d/MCC";
-
-// import { HV } from "./components/3d/HV";
-// import { LV } from "./components/3d/LV";
-// import { DP } from "./components/3d/DP";
+import { HV } from "./components/3d/HV";
+import { LV } from "./components/3d/LV";
+import { DP } from "./components/3d/DP";
 
 const MODEL_COMPONENTS = {
   MCC: MCC,
-  LV: MCC,
-  HV: MCC,
-  DP: MCC,
+  LV: LV,
+  HV: HV,
+  DP: DP,
 };
 
 // >> SceneInteractions <<

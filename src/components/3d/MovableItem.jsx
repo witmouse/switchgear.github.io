@@ -3,12 +3,15 @@ import { TransformControls } from "@react-three/drei";
 import { useLayoutStore } from "../../stores/useLayoutStore";
 import { Select } from "@react-three/postprocessing";
 import { MCC } from "./MCC";
+import { LV } from "./LV";
+import { DP } from "./DP";
+import { HV } from "./HV";
 
 const MODEL_COMPONENTS = {
   MCC: MCC,
-  LV: MCC,
-  HV: MCC,
-  DP: MCC,
+  LV: LV,
+  HV: HV,
+  DP: DP,
 };
 
 export const MovableItem = ({ data, controlsRef }) => {
@@ -58,7 +61,7 @@ export const MovableItem = ({ data, controlsRef }) => {
           ref={groupRef}
           position={data.position}
           rotation={data.rotation}
-          onClick={(e) => {
+          onDoubleClick={(e) => {
             e.stopPropagation();
             selectObject(data.id);
           }}

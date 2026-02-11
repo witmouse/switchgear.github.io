@@ -9,7 +9,7 @@ const Lamp = ({ node }) => {
     const mat = node.material.clone();
 
     // 발광설정
-    let glowColor = "ffffff";
+    let glowColor = "#ffffff";
     if (node.name.includes("G")) glowColor = "#00ff00";
     else if (node.name.includes("R")) glowColor = "#ff0000";
     else if (node.name.includes("Y")) glowColor = "#ffff00";
@@ -127,4 +127,4 @@ export function MCC({ isOpen, isSelected, ...props }) {
   );
 }
 
-useGLTF.preload("/models/MCC..glb");
+useGLTF.preload("/models/MCC.glb");
