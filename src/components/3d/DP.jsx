@@ -1,48 +1,57 @@
-import React, { useRef, useEffect, use } from "react";
+import React, { useRef, useEffect } from "react";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import * as THREE from "three";
 
-export function DP(props) {
+export function DP({ isOpen, isSelected, ...props }) {
   const group = useRef();
-  const { scene, nodes } = useGLTF("/models/DP.glb");
+  const { nodes, materials, animations } = useGLTF("/models/DP.glb");
+  const { actions, names } = useAnimations(animations, group);
 
-  // useEffect(() => {
-  //   if (nodes) {
-  //     console.group();
-  //     console.log(nodes);
-  //     console.log(Object.keys(nodes));
-  //     console.groupEnd;
-  //   }
-  // }, [nodes]);
+  // Door Animation
+
+  useEffect(() => {
+    if (!actions || !names) return;
+
+    names.forEach((actionName) => {
+      const clipAction = actions[actionName];
+      if (!clipAction) return;
+
+      if (isOpen) {
+        clipAction.reset().fadeIn(0.5).play();
+        clipAction.clampWhenFinished = true;
+        clipAction.loop = THREE.LoopOnce;
+        clipAction.timeScale = 1;
+      } else {
+        if (clipAction.isRunning() || clipAction.time > 0) {
+          clipAction.paused = false;
+          clipAction.timeScale = -1;
+          clipAction.loop = THREE.LoopOnce;
+          clipAction.clampWhenFinished = true;
+          clipAction.play();
+        } else {
+          clipAction.stop();
+        }
+      }
+    });
+  }, [isOpen, actions, names]);
 
   return (
-    <group {...props} dispose={null} name="Group_DP">
-      {nodes.Group_DP_1 && (
-        <mesh
-          geometry={nodes.Group_DP_1.geometry}
-          material={nodes.Group_DP_1.material}
-          position={nodes.Group_DP_1.position}
-          rotation={nodes.Group_DP_1.rotation}
-          scale={nodes.Group_DP_1.scale}
-        ></mesh>
-      )}
-      {nodes.Group_DP_2 && (
-        <mesh
-          geometry={nodes.Group_DP_2.geometry}
-          material={nodes.Group_DP_2.material}
-          position={nodes.Group_DP_2.position}
-          rotation={nodes.Group_DP_2.rotation}
-          scale={nodes.Group_DP_2.scale}
-        ></mesh>
-      )}
-      {nodes.DP_Body && (
-        <mesh
-          geometry={nodes.DP_Body.geometry}
-          material={nodes.DP_Body.material}
-          position={nodes.DP_Body.position}
-          rotation={nodes.DP_Body.rotation}
-          scale={nodes.DP_Body.scale}
-        ></mesh>
+    <group ref={group} {...props} dispose={null} name="Group_DP">
+      {/* 1. Main Body */}
+
+      {[nodes.Group_DP_1, nodes.Group_DP_2, nodes.DP_Body].map(
+        (node) =>
+          node && (
+            <mesh
+              key={node.name}
+              name={node.name}
+              geometry={node.geometry}
+              material={node.material}
+              position={node.position}
+              rotation={node.rotation}
+              scale={node.scale}
+            />
+          ),
       )}
 
       {nodes.DP_Door_Action && (
@@ -53,10 +62,10 @@ export function DP(props) {
           scale={nodes.DP_Door_Action.scale}
         >
           {nodes.DP_Door_Action_1 && (
-            <mesh geometry={nodes.DP_Door_Action_1.geometry} material={nodes.DP_Door_Action_1.material}></mesh>
+            <mesh geometry={nodes.DP_Door_Action_1.geometry} material={nodes.DP_Door_Action_1.material} />
           )}
           {nodes.DP_Door_Action_2 && (
-            <mesh geometry={nodes.DP_Door_Action_2.geometry} material={nodes.DP_Door_Action_2.material}></mesh>
+            <mesh geometry={nodes.DP_Door_Action_2.geometry} material={nodes.DP_Door_Action_2.material} />
           )}
         </group>
       )}
