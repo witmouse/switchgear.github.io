@@ -40,8 +40,8 @@ const SceneInteractions = () => {
         makeDefault
         ref={cameraControlsRef}
         dollyToCursor={true}
-        minDistance={2}
-        maxDistance={15}
+        minDistance={1}
+        maxDistance={10}
         minPolarAngle={0}
         maxPolarAngle={Math.PI / 2}
       />

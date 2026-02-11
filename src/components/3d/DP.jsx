@@ -1,5 +1,8 @@
+// Scenario : Humidity > 70% -> Wet Surface & Fog Effect
+
 import React, { useRef, useEffect } from "react";
-import { useGLTF, useAnimations } from "@react-three/drei";
+import { useGLTF, useAnimations, Cloud } from "@react-three/drei";
+import { useStore } from "../../useStore";
 import * as THREE from "three";
 
 export function DP({ isOpen, isSelected, ...props }) {
