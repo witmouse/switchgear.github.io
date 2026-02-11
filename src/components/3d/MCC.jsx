@@ -32,7 +32,7 @@ const Lamp = ({ node }) => {
 };
 
 // 2. MCC component
-export function MCC({ isOpen, ...props }) {
+export function MCC({ isOpen, isSelected, ...props }) {
   const group = useRef();
 
   // file Load
@@ -83,7 +83,7 @@ export function MCC({ isOpen, ...props }) {
   return (
     <group ref={group} {...props} dispose={null} name="Group_MCC">
       {/* 1. Main Body */}
-      {nodes.Group_MCC_1 && <mesh geometry={nodes.Group_MCC_1.geometry} material={nodes.Group_MCC_1.material} />}
+      {nodes.Group_MCC_1 && <mesh geometry={nodes.Group_MCC_1.geometry} material={nodes.Group_MCC_1.material}></mesh>}
 
       {/* 2. Doors */}
       {doorsConfig.map(({ id, lamps }) => {

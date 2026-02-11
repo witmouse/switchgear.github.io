@@ -1,9 +1,8 @@
 import React, { memo } from "react";
 import { Environment, Grid } from "@react-three/drei";
-import { EffectComposer, Bloom, ToneMapping } from "@react-three/postprocessing";
-import * as THREE from "three";
+import { EffectComposer, Bloom, ToneMapping, Outline, Selection } from "@react-three/postprocessing";
 
-export const SceneSetup = memo(() => {
+export const SceneSetup = memo(({ children }) => {
   return (
     <>
       <color attach="background" args={["#111827"]} />
@@ -30,10 +29,19 @@ export const SceneSetup = memo(() => {
         fadeDistance={25}
       />
       {/* 4. Bloom */}
-      <EffectComposer disableNormalPass>
-        <ToneMapping mode={THREE.AgxToneMapping} />
-        <Bloom luminanceThreshold={3} mimmapBlur intensity={5} radius={0.4} />
-      </EffectComposer>
+      <Selection>
+        <EffectComposer autoClear={false} multisampling={0}>
+          <Bloom luminanceThreshold={3} mimmapBlur intensity={5} radius={0.4} />
+          <Outline
+            blur
+            edgeStrength={100} // 외곽선 강도
+            width={1000} // 외곽선 두께
+            visibleEdgeColor="#00ffff" // 형광 하늘색
+            hiddenEdgeColor="#00ffff"
+          />
+        </EffectComposer>
+        {children}
+      </Selection>
     </>
   );
 });
