@@ -274,9 +274,12 @@ const UnitNavigator = ({ activeTab, onSelect, currentView, setCurrentView }) => 
     </table>
   );
 
-  return (
-    <div className="flex flex-col items-center min-h-screen bg-black text-white p-6 font-sans text-sm">
-      <header className="w-full max-w-[1600px] flex justify-between items-center mb-8 border-b border-gray-800 pb-4">
+
+  // 본문 디자인 //
+
+return (
+    <div className="flex flex-col min-h-screen bg-black text-white p-6 font-sans text-sm">
+      <header className="w-full flex justify-between items-center mb-6 border-b border-gray-800 pb-4">
         <div className="text-gray-400 font-bold uppercase cursor-pointer hover:text-white" onClick={() => setCurrentView('dashboard')}>
           SYSTEM ONLINE: <span className="text-blue-500">SBT GLOBAL</span>
         </div>
@@ -297,72 +300,100 @@ const UnitNavigator = ({ activeTab, onSelect, currentView, setCurrentView }) => 
         )}
         <button onClick={() => setIsLoggedIn(false)} className="text-[10px] px-3 py-1 bg-gray-900 border border-gray-700 rounded hover:bg-red-900 uppercase font-bold">Logout</button>
       </header>
-      <main className="w-full max-w-[1600px] grid grid-cols-12 gap-6 items-start">
-        <div className="col-span-2 h-[1000px] bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col gap-5">
-          <h2 className="text-xl font-black italic uppercase cursor-pointer" onClick={() => setCurrentView("dashboard")}>SwitchGear</h2>
-          <nav className="space-y-5 overflow-y-auto scrollbar-hide">
+
+      {/* 메인 영역 */}
+<main className="w-full flex gap-4 items-start flex-1 px-4 overflow-hidden">
+
+        {/* 좌측 바*/}
+            <div className="w-64 h-[calc(100vh-140px)] bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col gap-5 shrink-0 shadow-lg">
+            <h2 className="text-lg font-black italic uppercase text-blue-500">SwitchGear</h2>
+            <nav className="space-y-4 overflow-y-auto scrollbar-hide">
             <div>
-              <h3 onClick={() => setIsLogMenuOpen(!isLogMenuOpen)} className="cursor-pointer text-gray-300 text-[15px] font-extrabold uppercase mb-3 flex justify-between items-center">《 로그리스트 》 <span>{isLogMenuOpen ? "▾" : "▸"}</span></h3>
+              <h3 onClick={() => setIsLogMenuOpen(!isLogMenuOpen)} className="cursor-pointer text-gray-300 text-[12px] font-extrabold uppercase mb-3 flex justify-between items-center">
+                로그 <span>{isLogMenuOpen ? "▾" : "▸"}</span>
+              </h3>
               {isLogMenuOpen && (
-                <ul className="space-y-2 text-gray-400 font-medium text-sm pl-1">
-                  <li onClick={() => { setCurrentView("logs"); setActiveTab("general"); }} className={`hover:text-white cursor-pointer flex items-center gap-3 ${currentView === "logs" && activeTab === "general" ? "text-blue-400 font-black" : ""}`}><span className="w-1 h-1 bg-blue-500 rounded-full"></span> 일반로그</li>
-                  <li onClick={() => { setCurrentView("logs"); setActiveTab("shutdown"); }} className={`hover:text-white cursor-pointer flex items-center gap-3 ${currentView === "logs" && activeTab === "shutdown" ? "text-red-500 font-black" : ""}`}><span className="w-1 h-1 bg-red-500 rounded-full"></span> 차단로그</li>
+                <ul className="space-y-3 text-gray-400 font-medium text-[11px] pl-1">
+                  <li onClick={() => { setCurrentView("logs"); setActiveTab("general"); }} className={`hover:text-white cursor-pointer flex items-center gap-2 ${currentView === "logs" && activeTab === "general" ? "text-blue-400 font-black" : ""}`}>
+                    <span className="w-1 h-1 bg-blue-500 rounded-full"></span> 일반
+                  </li>
+                  <li onClick={() => { setCurrentView("logs"); setActiveTab("shutdown"); }} className={`hover:text-white cursor-pointer flex items-center gap-2 ${currentView === "logs" && activeTab === "shutdown" ? "text-red-500 font-black" : ""}`}>
+                    <span className="w-1 h-1 bg-red-500 rounded-full"></span> 차단
+                  </li>
                 </ul>
               )}
             </div>
           </nav>
         </div>
-
-          {/* 본문 컨텐츠 시작 구역 */}
-            <div className="col-span-10">
-              {/* 대시보드와 장비 상세 뷰 공통 적용 */}
-              {(currentView === "dashboard" || currentView === "device") ? (
-                <div className="col-span-12 h-[1000px] bg-gray-900/50 rounded-3xl border border-gray-800 relative overflow-hidden shadow-inner">
-                  <UnitNavigator 
-                    activeTab={activeTab} 
-                    onSelect={setActiveTab} 
-                    currentView={currentView}
-                    setCurrentView={setCurrentView}
-                  />
-                            <LogEntryPanel 
-                            compID={compID} setCompID={setCompID}
-                            temp={temp} setTemp={setTemp}
-                            status={status} setStatus={setStatus}
-                            handleRegister={handleRegister}
-                          />
-                <ControlSliderPanel />
+        <div className="flex-1 h-[calc(100vh-140px)] grid grid-cols-12 gap-4">
+          {(currentView === "dashboard" || currentView === "device") ? (
+            <>
+              {/* 중앙 3D뷰어 영억 */}
+              <div className="col-span-10 bg-gray-900/50 rounded-3xl border border-gray-800 relative overflow-hidden shadow-inner">
+                <UnitNavigator 
+                  activeTab={activeTab} 
+                  onSelect={setActiveTab} 
+                  currentView={currentView}
+                  setCurrentView={setCurrentView}
+                />
+                
+                {/* 3D 뷰어*/}
                 <Viewer3D focusTarget={activeTab} />
                 
-                <div className="absolute bottom-8 right-8 text-[60px] font-black text-white/[0.02] pointer-events-none uppercase">
-                      {activeTab} System
-                    </div>
-                  </div>
-            )
-            /* 3. 나머지: 로그 리스트 뷰 */
-            : (
-              <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-2xl p-6 min-h-[600px]">
-                <div className="flex justify-between items-center mb-6">
-                  <h2 className="text-2xl font-black uppercase text-blue-500">
-                    {activeTab === "general" ? "General Activity Logs" : activeTab === "shutdown" ? "System Shutdown Logs" : "Simulation Test Logs"}
-                  </h2>
-                  <input 
-                    type="text" 
-                    placeholder="검색..." 
-                    className="bg-black border border-gray-700 p-2.5 rounded-lg text-xs w-64 text-gray-300 outline-none focus:border-blue-500 transition-all" 
-                    value={activeTab === "general" ? searchQuery : activeTab === "shutdown" ? searchQueryShutdown : searchQuerySimulation} 
-                    onChange={(e) => { 
-                      const 값 = e.target.value; 
-                      if (activeTab === "general") setSearchQuery(값); 
-                      else if (activeTab === "shutdown") setSearchQueryShutdown(값);  
-                    }} 
-                  />
-                </div>
-                <div className="overflow-x-auto">
-                  {activeTab === "general" ? GeneralLogTable : activeTab === "shutdown" ? ShutdownLogTable : SimulationLogTable}
+                <div className="absolute bottom-8 left-8 text-[60px] font-black text-white/[0.02] pointer-events-none uppercase">
+                  {activeTab} System
                 </div>
               </div>
-            )}
-          </div>
+
+              {/* 우측 패널 */}
+              <div className="col-span-2 h-full flex flex-col pr-2 custom-scrollbar">
+                <div className="flex-1 bg-gray-900/80 backdrop-blur-md p-5 rounded-3xl border border-gray-800 shadow-2xl flex flex-col relative overflow-hidden">
+                  <div className="border-b border-gray-800 pb-3 mb-6 shrink-0">
+                    <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">
+                      Control Station
+                    </span>
+                  </div>
+                  <div className="flex-1 flex flex-col gap-6 overflow-y-auto scrollbar-hide">
+                    <div className="w-full">
+                  <LogEntryPanel 
+                          compID={compID} setCompID={setCompID}
+                          temp={temp} setTemp={setTemp}
+                          status={status} setStatus={setStatus}
+                          handleRegister={handleRegister}
+                        />
+                    </div>
+                    <div className="w-full">
+                      <ControlSliderPanel />
+                    </div> 
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* 3. 로그 리스트 뷰 */
+            <div className="col-span-21 bg-gray-900 border border-gray-800 rounded-3xl overflow-hidden shadow-2xl p-6 min-h-[600px]">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-black uppercase text-blue-500">
+                  {activeTab === "general" ? "General Activity Logs" : activeTab === "shutdown" ? "System Shutdown Logs" : "Simulation Test Logs"}
+                </h2>
+                <input 
+                  type="text" 
+                  placeholder="검색..." 
+                  className="bg-black border border-gray-700 p-2.5 rounded-lg text-xs w-64 text-gray-300 outline-none focus:border-blue-500 transition-all" 
+                  value={activeTab === "general" ? searchQuery : activeTab === "shutdown" ? searchQueryShutdown : searchQuerySimulation} 
+                  onChange={(e) => { 
+                    const 값 = e.target.value; 
+                    if (activeTab === "general") setSearchQuery(값); 
+                    else if (activeTab === "shutdown") setSearchQueryShutdown(값);  
+                  }} 
+                />
+              </div>
+              <div className="overflow-x-auto">
+                {activeTab === "general" ? GeneralLogTable : activeTab === "shutdown" ? ShutdownLogTable : SimulationLogTable}
+              </div>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );
