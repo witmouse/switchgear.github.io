@@ -1,7 +1,7 @@
 {
   "name": "switchgear-twin",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "homepage": "https://witmouse.github.io/switchgear.github.io/",
   "type": "module",
   "scripts": {
