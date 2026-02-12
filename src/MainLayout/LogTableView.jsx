@@ -13,7 +13,8 @@ const LogTableView = ({
   setCurrentPage,
   shutdownLogs,
   setActiveTab,
-  setHighlight
+  setHighlight,
+  highlightedLogId
 }) => {
   
   // 내부 컴포넌트 1: 일반 로그 테이블
@@ -90,7 +91,13 @@ const LogTableView = ({
       </thead>
       <tbody className="divide-y divide-gray-800">
         {filteredShutdown.map((log) => (
-          <tr key={log.id} className="hover:bg-white/[0.03] transition-colors">
+         <tr key={log.id}className={`border-b border-gray-800/50 transition-all duration-1000 ${
+      highlightedLogId === log.id 
+        ? "bg-red-500/30 shadow-[inset_0_0_20px_rgba(239,68,68,0.5)] animate-pulse" 
+        : "hover:bg-gray-800/30"
+    }`}
+  >
+    <td className="p-4 font-mono text-red-400 font-bold">{log.component_id}</td>
             <td className="p-4 text-gray-600 font-medium">#{log.id}</td>
             <td className="p-4 text-blue-500/70 font-mono text-[11px]">{log.GL_id ? `GL-${log.GL_id}` : "단독 발생"}</td>
             <td className="p-4 text-gray-500">{new Date(log.created_at).toLocaleString()}</td>

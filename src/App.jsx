@@ -150,6 +150,7 @@ function App() {
               setCurrentPage={setCurrentPage}
               shutdownLogs={shutdownLogs}
               setActiveTab={setActiveTab}
+              highlightedLogId={highlightedLogId}
               setHighlight={setHighlight}
             />
           )}
