@@ -1,39 +1,69 @@
-import React, { useRef, useEffect, useMemo } from "react";
+import React, { useRef, useEffect, useMemo, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import * as THREE from "three";
+import { useStore } from "../../useStore";
 
 // 1. Lamp component
-const Lamp = ({ node }) => {
-  const material = useMemo(() => {
-    if (!node.material) return new THREE.MeshStandardMaterial({ color: "white" });
-    const mat = node.material.clone();
+const Lamp = ({ node, isTrip, blink }) => {
+  // Lamp 판별
+  const isRed = node.name.includes("R"); //운전(Run)
+  const isYellow = node.name.includes("Y"); //고장(Fault)
+  const isGreen = node.name.includes("G"); //정지(Stop)
 
-    // 발광설정
-    let glowColor = "#ffffff";
-    if (node.name.includes("G")) glowColor = "#00ff00";
-    else if (node.name.includes("R")) glowColor = "#ff0000";
-    else if (node.name.includes("Y")) glowColor = "#ffff00";
+  let targetColor = "#333333";
+  let intensity = 0;
 
-    mat.emissive.set(glowColor);
-    mat.emissiveIntensity = 3;
-    mat.toneMapped = false;
-    return mat;
-  }, [node.name, node.material]);
+  if (isRed) {
+    targetColor = "#ff0000";
+    intensity = !isTrip ? 5 : 0;
+  } else if (isYellow) {
+    targetColor = "#ffff00";
+    intensity = isTrip && blink ? 5 : 0;
+  } else if (isGreen) {
+    targetColor = "#00ff00";
+    intensity = 0.5;
+  }
 
   return (
     <mesh
       geometry={node.geometry}
-      material={material}
+      // material={node.material}
       position={node.position}
       rotation={node.rotation}
       scale={node.scale}
-    />
+    >
+      <meshStandardMaterial
+        color={targetColor}
+        emissive={targetColor}
+        emissiveIntensity={intensity}
+        toneMapped={false}
+        roughness={0.2}
+        metalness={0.5}
+      />
+    </mesh>
   );
 };
 
 // 2. MCC component
 export function MCC({ isOpen, isSelected, ...props }) {
   const group = useRef();
+
+  const unitData = useStore((state) => state.units.find((u) => u.id === "MCC"));
+
+  const isTrip = unitData?.status === "Trip";
+  const currentAmp = unitData?.current_amp || 0;
+
+  const [blink, setBlink] = useState(false);
+
+  useFrame((state) => {
+    if (isTrip) {
+      const time = state.clock.getElapsedTime();
+      setBlink(Math.floor(time * 2) % 2 === 0);
+    } else {
+      setBlink(false);
+    }
+  });
 
   // file Load
   const { nodes, materials, animations } = useGLTF("/models/MCC.glb");
@@ -79,6 +109,7 @@ export function MCC({ isOpen, isSelected, ...props }) {
       }
     });
   }, [isOpen, actions, names]);
+  console.log(`[MCC 상태] Trip: ${isTrip}, Blink: ${blink}`);
 
   return (
     <group ref={group} {...props} dispose={null} name="Group_MCC">
@@ -95,7 +126,7 @@ export function MCC({ isOpen, isSelected, ...props }) {
             <mesh geometry={node.geometry} material={node.material}>
               {lamps.map((lampId) => {
                 const lampNode = nodes[lampId];
-                return lampNode ? <Lamp key={lampId} node={lampNode} /> : null;
+                return lampNode ? <Lamp key={lampId} node={lampNode} isTrip={isTrip} blink={blink} /> : null;
               })}
             </mesh>
           </group>
@@ -113,13 +144,16 @@ export function MCC({ isOpen, isSelected, ...props }) {
       {/* 4. Handles (통합 렌더링) */}
       {handlesId.map((id) => {
         const node = nodes[id];
+        const isHandle = id.includes("Handle");
+        const targetRotation = isHandle && isTrip ? [Math.PI / [4, 0, 0]] : node.rotation;
+
         return node ? (
           <mesh
             key={id}
             geometry={node.geometry}
             material={node.material}
             position={node.position}
-            rotation={node.rotation}
+            rotation={targetRotation}
           />
         ) : null;
       })}

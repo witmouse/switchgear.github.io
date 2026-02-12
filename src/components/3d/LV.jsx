@@ -1,31 +1,63 @@
-import React, { useEffect } from "react";
-import { useGLTF } from "@react-three/drei";
+import React, { useRef, useEffect } from "react";
+import { useGLTF, useAnimations } from "@react-three/drei";
+import * as THREE from "three";
 
-export function LV(props) {
-  const { scene, nodes } = useGLTF("/models/LV.glb");
+// LV component
+export function LV({ isOpen, isSelected, ...props }) {
+  const group = useRef();
+  const { nodes, materials, animations } = useGLTF("/models/LV.glb");
+  const { actions, names } = useAnimations(animations, group);
+
+  //Door Animation
 
   useEffect(() => {
-    if (nodes) {
-      console.group();
-      console.log(nodes);
-      console.log(Object.keys(nodes));
-      console.groupEnd;
-    }
-  }, [nodes]);
+    if (!actions || !names) return;
+
+    names.forEach((actionName) => {
+      const clipAction = actions[actionName];
+      if (!clipAction) return;
+
+      if (isOpen) {
+        clipAction.reset().fadeIn(0.5).play();
+        clipAction.clampWhenFinished = true;
+        clipAction.loop = THREE.LoopOnce;
+        clipAction.timeScale = 1;
+      } else {
+        if (clipAction.isRunning() || clipAction.time > 0) {
+          clipAction.paused = false;
+          clipAction.timeScale = -1;
+          clipAction.loop = THREE.LoopOnce;
+          clipAction.clampWhenFinished = true;
+          clipAction.play();
+        } else {
+          clipAction.stop();
+        }
+      }
+    });
+  }, [isOpen, actions, names]);
 
   return (
-    <group {...props} dispose={null} name="Group_LV">
-      {nodes.Group_LV && (
-        <group position={nodes.Group_LV.position} rotation={nodes.Group_LV.rotation} scale={nodes.Group_LV.scale}>
-          {nodes.Group_LV_1 && <mesh geometry={nodes.Group_LV_1.geometry} material={nodes.Group_LV_1.material} />}
-          {nodes.Group_LV_2 && <mesh geometry={nodes.Group_LV_2.geometry} material={nodes.Group_LV_2.material} />}
-          {nodes.Group_LV_3 && <mesh geometry={nodes.Group_LV_3.geometry} material={nodes.Group_LV_3.material} />}
-          {nodes.Group_LV_4 && <mesh geometry={nodes.Group_LV_4.geometry} material={nodes.Group_LV_4.material} />}
-          {nodes.LV_ACB_Main && <mesh geometry={nodes.LV_ACB_Main.geometry} material={nodes.LV_ACB_Main.material} />}
-        </group>
+    <group ref={group} {...props} dispose={null} name="Group_LV">
+      {/* 1. Main Body */}
+      {[nodes.Group_LV_1, nodes.Group_LV_2, nodes.Group_LV_3, nodes.Group_LV_4, nodes.LV_ACB_Main].map(
+        (node) =>
+          node && (
+            <mesh
+              key={node.name}
+              name={node.name}
+              geometry={node.geometry}
+              material={node.material}
+              position={node.position}
+              rotation={node.rotation}
+              scale={node.scale}
+            />
+          ),
       )}
+
+      {/* 2. Doors */}
       {nodes.LV_Door1_Action && (
         <group
+          name="LV_Door1_Action"
           position={nodes.LV_Door1_Action.position}
           rotation={nodes.LV_Door1_Action.rotation}
           scale={nodes.LV_Door1_Action.scale}
@@ -40,8 +72,10 @@ export function LV(props) {
           {nodes.LV_Lamp_R && <mesh geometry={nodes.LV_Lamp_R.geometry} material={nodes.LV_Lamp_R.material} />}
         </group>
       )}
+
       {nodes.LV_Door2_Action && (
         <group
+          name="LV_Door2_Action"
           position={nodes.LV_Door2_Action.position}
           rotation={nodes.LV_Door2_Action.rotation}
           scale={nodes.LV_Door2_Action.scale}
@@ -54,21 +88,20 @@ export function LV(props) {
           )}
         </group>
       )}
-      {nodes.LV_Door3_Action && (
-        <mesh
-          geometry={nodes.LV_Door3_Action.geometry}
-          material={nodes.LV_Door3_Action.material}
-          position={nodes.LV_Door3_Action.position}
-          rotation={nodes.LV_Door3_Action.rotation}
-        />
-      )}
-      {nodes.LV_Door4_Action && (
-        <mesh
-          geometry={nodes.LV_Door4_Action.geometry}
-          material={nodes.LV_Door4_Action.material}
-          position={nodes.LV_Door4_Action.position}
-          rotation={nodes.LV_Door4_Action.rotation}
-        />
+
+      {[nodes.LV_Door3_Action, nodes.LV_Door4_Action].map(
+        (node) =>
+          node && (
+            <mesh
+              key={node.name}
+              name={node.name}
+              geometry={node.geometry}
+              material={node.material}
+              position={node.position}
+              rotation={node.rotation}
+              scale={node.scale}
+            />
+          ),
       )}
     </group>
   );
