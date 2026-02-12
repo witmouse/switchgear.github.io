@@ -6,7 +6,7 @@ import { useStore } from "./useStore";
 // [부품 1] 기록 등록 전용 윈도우
 const LogEntryPanel = ({ compID, setCompID, temp, setTemp, status, setStatus, handleRegister }) => {
   return (
-    <div className="absolute top-[10px] right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-gray-500/50">
+    <div className="top-[10px] right-4 z-20 w-[300px] bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-gray-500/50">
       <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-3">
         <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Log Entry System</span>
       </div>
@@ -43,7 +43,7 @@ const handleApply = () => {
   };
 
 return (
-    <div className="absolute top-[275px] right-4 z-20 w-64 bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-emerald-500/50">
+    <div className="top-[275px] right-4 z-20 w-[300px] bg-gray-900/90 backdrop-blur-md border border-gray-700 rounded-2xl shadow-2xl p-4 font-sans border-t-emerald-500/50">
       <div className="flex justify-between items-center border-b border-gray-800 pb-2 mb-4">
         <span className="text-[10px] font-black text-emerald-400 uppercase tracking-wider">Sensor Calibration</span>
         <span className="text-[9px] text-gray-500 italic">Manual Mode</span>
