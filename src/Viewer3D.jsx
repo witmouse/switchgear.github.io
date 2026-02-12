@@ -1,7 +1,7 @@
 import React, { useRef, useEffect } from "react";
 import { CameraControls } from "@react-three/drei";
-import { useLayoutStore } from "./stores/useLayoutStore";
 import { Canvas } from "@react-three/fiber";
+import { useLayoutStore } from "./stores/useLayoutStore";
 
 import { SceneSetup } from "./components/3d/SceneSetup";
 import { MovableItem } from "./components/3d/MovableItem";
